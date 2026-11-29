@@ -32,12 +32,19 @@ the toolchain move to 1.27.4 is the next step, after the baseline.
 
 ## Expected state
 
-- **VulnCheck is red:** `govulncheck` reports 12 reachable findings in
-  five modules (golang.org/x/net, google.golang.org/grpc,
-  golang.org/x/text, github.com/klauspost/compress,
-  github.com/prometheus/prometheus). Fixing them is the security step of
-  this fork's plan.
-- Anything else red on the first run is recorded here before it is fixed.
+- **VulnCheck is red:** `govulncheck` reports reachable findings in five
+  modules (golang.org/x/net, google.golang.org/grpc, golang.org/x/text,
+  github.com/klauspost/compress, github.com/prometheus/prometheus).
+  Fixing them is the security step of this fork's plan.
+- **Measured on this pull request's first run** (corrected 2026-11-29: the
+  first version of this note said 12, measured with Go 1.27.4 on the
+  build server): **21** — 13 in the standard library of the Go the job
+  uses, 1.25.14 (`net/http` ×8, `html/template` ×2, `net/textproto`,
+  `crypto/x509`, `crypto/tls`), which the move to Go 1.27.4 removes, and
+  in the modules x/net ×5, prometheus ×4, grpc ×2, x/text, compress.
+- Every other job is green on the first run: build and tests on
+  ubuntu-24.04 (with the functional tests against the aursu/minio
+  server), macos-15 and windows-2025; `vetchecks` (386); the cross-compile.
 
 ## Tests
 
