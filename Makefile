@@ -8,7 +8,13 @@ TARGET_GOOS ?= $(shell go env GOOS)
 VERSION ?= $(shell git describe --tags)
 TAG ?= "minio/mc:$(VERSION)"
 
-GOLANGCI = $(GOPATH)/bin/golangci-lint
+# Pinned, as in aursu/minio. golangci-lint refuses code that targets a Go
+# newer than the Go it was built with; v2.15.0 is built with Go 1.27. It used
+# to come from go.mod's tool block (v2.5.0, Go 1.25), which also pulled about
+# 200 modules into go.mod that mc does not link.
+GOLANGCI_VERSION ?= v2.15.0
+GOLANGCI_DIR = .bin/golangci/$(GOLANGCI_VERSION)
+GOLANGCI = $(GOLANGCI_DIR)/golangci-lint
 
 all: build
 
@@ -18,7 +24,7 @@ checks:
 
 getdeps:
 	@mkdir -p ${GOPATH}/bin
-	@echo "Installing tools" && go install tool
+	@echo "Installing golangci-lint" && curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_VERSION)/install.sh | sh -s -- -b $(GOLANGCI_DIR) $(GOLANGCI_VERSION)
 
 crosscompile:
 	@(env bash $(PWD)/buildscripts/cross-compile.sh)
