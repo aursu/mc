@@ -21,14 +21,15 @@ jobs:
       matrix:
         os: [ubuntu-24.04, macos-15, windows-2025]
     steps:
+      # Check out first: setup-go reads the Go version from go.mod.
+      - name: Check out code into the Go module directory
+        uses: actions/checkout@v4
+
       - name: Set up Go on ${{ matrix.os }}
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
         id: go
-
-      - name: Check out code into the Go module directory
-        uses: actions/checkout@v4
 
       - name: Build on ${{ matrix.os }}
         if: matrix.os == 'windows-2025'
@@ -67,13 +68,13 @@ jobs:
       CGO_ENABLED: 0
     runs-on: ubuntu-24.04
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-
-      - name: Checkout code
-        uses: actions/checkout@v4
 
       - name: Test 386
         run: GOOS=linux GOARCH=386 go test -short ./...
