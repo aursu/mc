@@ -19,7 +19,10 @@ jobs:
       GO111MODULE: on
     strategy:
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
+        # No macOS: GitHub's macOS runners were not assigned for 15 minutes
+        # at a time. darwin builds stay covered by go-cross.yml
+        # (fork/notes/10-ci-drop-macos-tests.md).
+        os: [ubuntu-24.04, windows-2025]
     steps:
       # Check out first: setup-go reads the Go version from go.mod.
       - name: Check out code into the Go module directory
@@ -35,11 +38,6 @@ jobs:
         if: matrix.os == 'windows-2025'
         run: |
           go build --ldflags="-s -w" -o %GOPATH%\bin\mc.exe
-          go test -v -race --timeout 30m ./...
-      - name: Build on ${{ matrix.os }}
-        if: matrix.os == 'macos-15'
-        run: |
-          go build --ldflags="-s -w" -o %GOPATH%\bin\mc
           go test -v -race --timeout 30m ./...
       - name: Build on ${{ matrix.os }}
         if: matrix.os == 'ubuntu-24.04'
