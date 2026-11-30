@@ -18,6 +18,13 @@ the workflow reads it from the tagged commit. Without it the Release text
 falls back to the tag message. A text changed later is applied with the
 workflow run by hand, `update: true`.
 
+**No `[skip ci]` on the tagged commit.** GitHub skips push-triggered
+workflows when the head commit's message contains `[skip ci]`, and a tag
+push counts: tagging such a commit starts no `release-image.yml`. So the
+release-text pull request is merged without `[skip ci]` in its title or
+commits. If it happened anyway, run `release-image.yml` by hand on the tag
+ref (aursu/minio's `aursu.6` needed that, 2026-11-30).
+
 ## Making a release
 
 Push an annotated tag on a `master` commit:
