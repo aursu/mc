@@ -1,8 +1,19 @@
+> [!NOTE]
+> **`aursu/mc` is a maintained security and dependency fork of the MinIO Client (`mc`).**
+>
+> Upstream `minio/mc` is archived, and its public downloads (`dl.min.io`, HTTP 410) and container images (`minio/mc` on Docker Hub and Quay) are gone.
+> This fork continues from upstream `master` with Go toolchain updates and dependency and security fixes, and publishes container images at `ghcr.io/aursu/mc`.
+> It is maintained together with the server fork [`aursu/minio`](https://github.com/aursu/minio), whose image ships this `mc`.
+
+---
+
 # MinIO Client Quickstart Guide
-[![Slack](https://slack.min.io/slack?type=svg)](https://slack.min.io) [![Go Report Card](https://goreportcard.com/badge/minio/mc)](https://goreportcard.com/report/minio/mc) [![Docker Pulls](https://img.shields.io/docker/pulls/minio/mc.svg?maxAge=604800)](https://hub.docker.com/r/minio/mc/) [![license](https://img.shields.io/badge/license-AGPL%20V3-blue)](https://github.com/minio/mc/blob/master/LICENSE)
+[![license](https://img.shields.io/badge/license-AGPL%20V3-blue)](LICENSE)
 
 # Documentation
 - [MC documentation](https://docs.min.io/community/minio-object-store/reference/minio-mc.html)
+
+For the changes made in this fork and why, see [`fork/notes/`](fork/notes); release reports are in [`fork/reports/`](fork/reports).
 
 MinIO Client (mc) provides a modern alternative to UNIX commands like ls, cat, cp, mirror, diff, find etc. It supports filesystems and Amazon S3 compatible cloud storage service (AWS Signature v2 and v4).
 
@@ -50,34 +61,40 @@ MinIO Client (mc) provides a modern alternative to UNIX commands like ls, cat, c
   watch      listen for object notification events
 ```
 
-## Docker Container
-### Stable
-```
-docker pull minio/mc
-docker run minio/mc ls play
+## Distribution & Installation Options
+
+Upstream's binary downloads and container images are withdrawn. This fork provides:
+
+1. **Prebuilt container images** at `ghcr.io/aursu/mc` (`linux/amd64`)
+2. **A container image built from source** with `Dockerfile.release` (no local Go toolchain needed)
+3. **Compilation from source** from `https://github.com/aursu/mc`
+
+See [GitHub Releases](https://github.com/aursu/mc/releases) for the fork's releases (`RELEASE.*.aursu.*`). Upstream's historical release notes remain at [upstream releases](https://github.com/minio/mc/releases).
+
+`mc update` and the update notice of `mc` still look for upstream releases on `dl.min.io`, which no longer serves them; update by pulling a newer image or rebuilding.
+
+## Container Image
+```sh
+docker pull ghcr.io/aursu/mc:latest
+docker run --rm -e MC_HOST_myminio=https://ACCESS_KEY:SECRET_KEY@minio.example.com \
+  ghcr.io/aursu/mc:latest ls myminio
 ```
 
-### Edge
-```
-docker pull minio/mc:edge
-docker run minio/mc:edge ls play
-```
+Pin a release tag (`ghcr.io/aursu/mc:RELEASE.<UTC time>.aursu.<N>`, see [Releases](https://github.com/aursu/mc/releases)) instead of `:latest` where the version matters.
 
-**Note:** Above examples run `mc` against MinIO [_play_ environment](#test-your-setup) by default. To run `mc` against other S3 compatible servers, start the container this way:
+To work with saved aliases, start a shell in the container and use the [`mc alias` command](#add-a-cloud-storage-service):
 
 ```
-docker run -it --entrypoint=/bin/sh minio/mc
+docker run -it --entrypoint=/bin/sh ghcr.io/aursu/mc:latest
 ```
-
-then use the [`mc alias` command](#add-a-cloud-storage-service).
 
 ### GitLab CI
-When using the Docker container in GitLab CI, you must [set the entrypoint to an empty string](https://docs.gitlab.com/ee/ci/docker/using_docker_images.html#override-the-entrypoint-of-an-image).
+When using the container image in GitLab CI, you must [set the entrypoint to an empty string](https://docs.gitlab.com/ee/ci/docker/using_docker_images.html#override-the-entrypoint-of-an-image).
 
 ```
 deploy:
   image:
-    name: minio/mc
+    name: ghcr.io/aursu/mc:latest
     entrypoint: ['']
   stage: deploy
   before_script:
@@ -86,46 +103,26 @@ deploy:
     - mc cp <source> <destination>
 ```
 
-## macOS
-### Homebrew
-Install mc packages using [Homebrew](http://brew.sh/)
-
-```
-brew install minio/stable/mc
-mc --help
-```
-
-## GNU/Linux
-### Binary Download
-| Platform | Architecture | URL |
-| ---------- | -------- |------|
-|GNU/Linux|64-bit Intel|https://dl.min.io/client/mc/release/linux-amd64/mc |
-|GNU/Linux|64-bit PPC|https://dl.min.io/client/mc/release/linux-ppc64le/mc |
-|GNU/Linux|64-bit ARM|https://dl.min.io/client/mc/release/linux-arm64/mc |
-|Linux/s390x|S390X|https://dl.min.io/client/mc/release/linux-s390x/mc |
-
-```
-wget https://dl.min.io/client/mc/release/linux-amd64/mc
-chmod +x mc
-./mc --help
-```
-
-## Microsoft Windows
-### Binary Download
-| Platform | Architecture | URL |
-| ---------- | -------- |------|
-|Microsoft Windows|64-bit Intel|https://dl.min.io/client/mc/release/windows-amd64/mc.exe |
-
-```
-mc.exe --help
-```
-
-## Install from Source
-Source installation is only intended for developers and advanced users. If you do not have a working Golang environment, please follow [How to install Golang](https://golang.org/doc/install). Minimum version required is [go1.22](https://golang.org/dl/#stable)
+## Build the Container Image
+[`Dockerfile.release`](Dockerfile.release) compiles `mc` from source (Go 1.27.4) onto Rocky Linux 9 UBI Micro:
 
 ```sh
-go install github.com/minio/mc@latest
+docker build -f Dockerfile.release \
+  --build-arg RELEASE=RELEASE.2026-11-30T00-00-00Z.aursu.1 -t mc:local .
 ```
+
+Without `RELEASE` the binary is a development build.
+
+## Install from Source
+If you do not have a working Go environment, follow [How to install Go](https://go.dev/doc/install). The toolchain is set in `go.mod` (Go 1.27.4); a Go from 1.21 on fetches it automatically.
+
+```sh
+git clone https://github.com/aursu/mc
+cd mc
+make install
+```
+
+`go install github.com/minio/mc@latest` installs upstream's archived `mc`, not this fork.
 
 ## Add a Cloud Storage Service
 If you are planning to use `mc` only on POSIX compatible filesystems, you may skip this step and proceed to [everyday use](#everyday-use).
@@ -246,7 +243,7 @@ cat      cp       event    head     mb       pipe     rm       share    stat    
 ```
 
 ## Contribute to MinIO Project
-Please follow MinIO [Contributor's Guide](https://github.com/minio/mc/blob/master/CONTRIBUTING.md)
+Please follow MinIO [Contributor's Guide](CONTRIBUTING.md)
 
 ## License
-Use of `mc` is governed by the GNU AGPLv3 license that can be found in the [LICENSE](https://github.com/minio/mc/blob/master/LICENSE) file.
+Use of `mc` is governed by the GNU AGPLv3 license that can be found in the [LICENSE](LICENSE) file.
