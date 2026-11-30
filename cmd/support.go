@@ -129,7 +129,7 @@ func validateClusterRegistered(alias string, cmdTalksToSubnet bool) string {
 
 // subnetConfigured reports whether SUBNET credentials exist for alias: an
 // API key given with --api-key (or _MC_SUBNET_API_KEY), or an API key or
-// licence in the server's `subnet` config or in mc's alias config. It never
+// license in the server's `subnet` config or in mc's alias config. It never
 // fails: when the server config cannot be read, mc's own config decides.
 func subnetConfigured(ctx *cli.Context, alias string) bool {
 	if ctx.String("api-key") != "" {
