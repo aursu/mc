@@ -27,6 +27,7 @@ import (
 
 var supportCallhomeCmd = cli.Command{
 	Name:         "callhome",
+	Hidden:       true,
 	Usage:        "configure callhome settings",
 	OnUsageError: onUsageError,
 	Action:       mainCallhome,

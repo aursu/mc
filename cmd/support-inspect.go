@@ -55,7 +55,7 @@ var supportInspectFlags = append(subnetCommonFlags,
 
 var supportInspectCmd = cli.Command{
 	Name:            "inspect",
-	Usage:           "upload raw object contents for analysis",
+	Usage:           "download raw object contents for analysis",
 	Action:          mainSupportInspect,
 	OnUsageError:    onUsageError,
 	Before:          setGlobalsFromContext,
@@ -71,14 +71,11 @@ FLAGS:
   {{range .VisibleFlags}}{{.}}
   {{end}}
 EXAMPLES:
-  1. Upload 'xl.meta' of a specific object from all the drives
+  1. Download 'xl.meta' of a specific object from all the drives
      {{.Prompt}} {{.HelpName}} myminio/bucket/test*/xl.meta
 
-  2. Upload recursively all objects at a prefix. NOTE: This can be an expensive operation use it with caution.
+  2. Download recursively all objects at a prefix. NOTE: This can be an expensive operation use it with caution.
      {{.Prompt}} {{.HelpName}} myminio/bucket/test/**
-
-  3. Download 'xl.meta' of a specific object from all the drives locally, and upload to SUBNET manually
-     {{.Prompt}} {{.HelpName}} myminio/bucket/test*/xl.meta --airgap
 `,
 }
 
@@ -133,11 +130,7 @@ func mainSupportInspect(ctx *cli.Context) error {
 	args := ctx.Args()
 	aliasedURL := args.Get(0)
 
-	alias, apiKey := initSubnetConnectivity(ctx, aliasedURL, true)
-	if len(apiKey) == 0 {
-		// api key not passed as flag. Check that the cluster is registered.
-		apiKey = validateClusterRegistered(alias, true)
-	}
+	alias, apiKey, subnet := initSupportReport(ctx, aliasedURL)
 
 	console.SetColor("File", color.New(color.FgWhite, color.Bold))
 	console.SetColor("Key", color.New(color.FgHiRed, color.Bold))
@@ -171,8 +164,10 @@ func mainSupportInspect(ctx *cli.Context) error {
 			}
 		}
 
-		// Fall back to MinIO public key.
-		if len(publicKey) == 0 {
+		// Fall back to MinIO public key, which only SUBNET can decrypt.
+		// Without SUBNET the server encrypts with a key it returns here,
+		// shown to the user with the downloaded file.
+		if len(publicKey) == 0 && subnet {
 			// Public key for MinIO confidential information.
 			publicKey, _ = base64.StdEncoding.DecodeString(defaultPublicKey)
 		}

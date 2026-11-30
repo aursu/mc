@@ -68,6 +68,7 @@ func (s supportUploadMessage) JSON() string {
 
 var supportUploadCmd = cli.Command{
 	Name:            "upload",
+	Hidden:          true,
 	Usage:           "upload file to a SUBNET issue",
 	Action:          mainSupportUpload,
 	OnUsageError:    onUsageError,

@@ -81,7 +81,7 @@ func (s supportProfileMessage) JSON() string {
 
 var supportProfileCmd = cli.Command{
 	Name:            "profile",
-	Usage:           "upload profile data for debugging",
+	Usage:           "generate profile data for debugging",
 	Action:          mainSupportProfile,
 	OnUsageError:    onUsageError,
 	Before:          setGlobalsFromContext,
@@ -97,17 +97,14 @@ FLAGS:
   {{range .VisibleFlags}}{{.}}
   {{end}}
 EXAMPLES:
-  1. Profile CPU for 10 seconds on cluster with alias 'myminio' and upload results to SUBNET
+  1. Profile CPU for 10 seconds on cluster with alias 'myminio' and save the results
      {{.Prompt}} {{.HelpName}} --type cpu myminio
 
-  2. Profile CPU, Memory, Goroutines for 10 seconds on cluster with alias 'myminio' and upload results to SUBNET
+  2. Profile CPU, Memory, Goroutines for 10 seconds on cluster with alias 'myminio' and save the results
      {{.Prompt}} {{.HelpName}} --type cpu,mem,goroutines myminio
 
-  3. Profile CPU, Memory, Goroutines for 10 minutes on cluster with alias 'myminio' and upload results to SUBNET
+  3. Profile CPU, Memory, Goroutines for 10 minutes on cluster with alias 'myminio' and save the results
      {{.Prompt}} {{.HelpName}} --type cpu,mem,goroutines --duration 600 myminio
-
-  4. Profile CPU for 10 seconds on cluster with alias 'myminio', save and upload to SUBNET manually
-     {{.Prompt}} {{.HelpName}} --type cpu --airgap myminio
 `,
 }
 
@@ -205,11 +202,7 @@ func mainSupportProfile(ctx *cli.Context) error {
 
 	// Get the alias parameter from cli
 	aliasedURL := ctx.Args().Get(0)
-	alias, apiKey := initSubnetConnectivity(ctx, aliasedURL, true)
-	if len(apiKey) == 0 {
-		// api key not passed as flag. Check that the cluster is registered.
-		apiKey = validateClusterRegistered(alias, true)
-	}
+	alias, apiKey, _ := initSupportReport(ctx, aliasedURL)
 
 	// Create a new MinIO Admin Client
 	client := getClient(aliasedURL)

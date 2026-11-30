@@ -54,6 +54,7 @@ var subnetCommonFlags = append(supportGlobalFlags, cli.StringFlag{
 	Name:   "api-key",
 	Usage:  "API Key of the account on SUBNET",
 	EnvVar: "_MC_SUBNET_API_KEY",
+	Hidden: true,
 })
 
 // SubnetBaseURL - returns the base URL of SUBNET

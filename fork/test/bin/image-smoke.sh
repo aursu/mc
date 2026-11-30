@@ -6,6 +6,9 @@
 # it: `docker run <image> <mc command>`.
 #   ready, mb, pipe (stdin -> object), cat (object -> stdout),
 #   stat, ls, admin info                    -> succeed; content round-trips
+# The network is internal (no route out). The support commands without
+# SUBNET credentials: no SUBNET in the help of mc and `mc support`, and
+# `mc support diag` saves its report locally.
 # Then the CA bundle: an anonymous `ls` against https://s3.amazonaws.com
 # must get an answer from AWS (an error, since it is anonymous), not an
 # x509 error; the TLS handshake needs the image's CA bundle. Control: the
@@ -29,7 +32,7 @@ die() {
 	exit 1
 }
 
-readonly SERVER_IMAGE="${SERVER_IMAGE:-ghcr.io/aursu/minio:RELEASE.2026-11-29T10-41-09Z.aursu.5}"
+readonly SERVER_IMAGE="${SERVER_IMAGE:-ghcr.io/aursu/minio:RELEASE.2026-11-30T13-28-00Z.aursu.6}"
 readonly SMOKE_PREFIX="${SMOKE_PREFIX:-image-smoke}"
 readonly SMOKE_SUBNET="${SMOKE_SUBNET:-}"
 readonly NETWORK="$SMOKE_PREFIX"
@@ -60,7 +63,8 @@ mc_run() {
 start_server() {
 	local subnet=()
 	[[ -z $SMOKE_SUBNET ]] || subnet=(--subnet "$SMOKE_SUBNET")
-	docker network create "${subnet[@]}" "$NETWORK" >/dev/null
+	# Internal: no route out (support_without_subnet relies on it).
+	docker network create --internal "${subnet[@]}" "$NETWORK" >/dev/null
 	docker run -d --name "$SERVER_CONTAINER" --network "$NETWORK" \
 		-e "MINIO_ROOT_USER=$ROOT_USER" -e "MINIO_ROOT_PASSWORD=$ROOT_PASSWORD" \
 		"$SERVER_IMAGE" server /data >/dev/null
@@ -116,6 +120,32 @@ ca_bundle() {
 	log_info "control: without the CA bundle TLS fails (x509)"
 }
 
+# The support commands work without SUBNET credentials, and nothing shows
+# SUBNET to a user who has none (fork/notes/09-subnet-optional.md). The
+# network is internal: a command that tried to reach SUBNET would fail.
+support_without_subnet() {
+	local cmd output
+	for cmd in "" support "support perf" "support diag" "support profile" \
+		"support inspect" "support top"; do
+		# shellcheck disable=SC2086 # the command is a word list
+		output="$(docker run --rm "$MC_IMAGE" $cmd --help 2>&1)"
+		if grep -inE 'subnet|airgap|api-key|callhome|register|^ +license ' <<<"$output"; then
+			die "'mc $cmd --help' shows SUBNET"
+		fi
+	done
+	log_info "help: no SUBNET in mc, support, perf, diag, profile, inspect, top"
+
+	output="$(docker run --rm --network "$NETWORK" -w /tmp \
+		-e "MC_HOST_smoke=http://$ROOT_USER:$ROOT_PASSWORD@$SERVER_CONTAINER:9000" \
+		"$MC_IMAGE" support diag smoke 2>&1)" || die "mc support diag failed: $output"
+	grep -q 'diagnostics report saved at' <<<"$output" ||
+		die "mc support diag saved no report: $output"
+	if grep -qi 'subnet' <<<"$output"; then
+		die "mc support diag mentions SUBNET: $output"
+	fi
+	log_info "support diag without SUBNET: report saved locally"
+}
+
 # ------------------------------------------------------------------- main
 
 main() {
@@ -128,6 +158,7 @@ main() {
 	start_server
 	wait_ready
 	round_trip
+	support_without_subnet
 	ca_bundle
 	log_info "image smoke test passed"
 }

@@ -87,7 +87,7 @@ var supportPerfFlags = append([]cli.Flag{
 
 var supportPerfCmd = cli.Command{
 	Name:            "perf",
-	Usage:           "upload object, network and drive performance analysis",
+	Usage:           "analyze object, network and drive performance",
 	Action:          mainSupportPerf,
 	OnUsageError:    onUsageError,
 	Before:          setGlobalsFromContext,
@@ -103,11 +103,8 @@ FLAGS:
   {{range .VisibleFlags}}{{.}}
   {{end}}
 EXAMPLES:
-  1. Upload object storage, network, and drive performance analysis for cluster with alias 'myminio' to SUBNET
+  1. Run object storage, network, and drive performance tests on cluster with alias 'myminio' and save the report
      {{.Prompt}} {{.HelpName}} myminio
-
-  2. Run object storage, network, and drive performance tests on cluster with alias 'myminio', save and upload to SUBNET manually
-     {{.Prompt}} {{.HelpName}} myminio --airgap
 `,
 }
 
@@ -461,11 +458,7 @@ func convertPerfResults(results []PerfTestResult) PerfTestOutput {
 }
 
 func execSupportPerf(ctx *cli.Context, aliasedURL, perfType string) {
-	alias, apiKey := initSubnetConnectivity(ctx, aliasedURL, true)
-	if len(apiKey) == 0 {
-		// api key not passed as flag. Check that the cluster is registered.
-		apiKey = validateClusterRegistered(alias, true)
-	}
+	alias, apiKey, _ := initSupportReport(ctx, aliasedURL)
 
 	results := runPerfTests(ctx, aliasedURL, perfType)
 	if globalJSON {
@@ -514,7 +507,7 @@ func savePerfResultFile(tmpFileName, resultFileNamePfx string) {
 	zipFileName := resultFileNamePfx + ".zip"
 	e := moveFile(tmpFileName, zipFileName)
 	fatalIf(probe.NewError(e), fmt.Sprintf("Unable to move %s -> %s", tmpFileName, zipFileName))
-	console.Infof("MinIO performance report saved at %s, please upload to SUBNET portal manually\n", zipFileName)
+	console.Infof("MinIO performance report saved at %s\n", zipFileName)
 }
 
 func runPerfTests(ctx *cli.Context, aliasedURL, perfType string) []PerfTestResult {

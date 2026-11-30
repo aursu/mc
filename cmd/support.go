@@ -41,8 +41,9 @@ var supportGlobalFlags = append(globalFlags,
 		Hidden: true,
 	},
 	cli.BoolFlag{
-		Name:  "airgap",
-		Usage: "use in environments without network access to SUBNET (e.g. airgapped, firewalled, etc.)",
+		Name:   "airgap",
+		Usage:  "use in environments without network access to SUBNET (e.g. airgapped, firewalled, etc.)",
+		Hidden: true,
 	},
 )
 
@@ -124,6 +125,51 @@ func validateClusterRegistered(alias string, cmdTalksToSubnet bool) string {
 	}
 
 	return apiKey
+}
+
+// subnetConfigured reports whether SUBNET credentials exist for alias: an
+// API key given with --api-key (or _MC_SUBNET_API_KEY), or an API key or
+// license in the server's `subnet` config or in mc's alias config. It never
+// fails: when the server config cannot be read, mc's own config decides.
+func subnetConfigured(ctx *cli.Context, alias string) bool {
+	if ctx.String("api-key") != "" {
+		return true
+	}
+	if aliasCfg, ok := mcConfig().Aliases[alias]; ok && (aliasCfg.APIKey != "" || aliasCfg.License != "") {
+		return true
+	}
+
+	client, err := newAdminClient(alias)
+	if err != nil {
+		return false
+	}
+	scfgs, e := getMinIOSubSysConfig(client, madmin.SubnetSubSys)
+	if e != nil || len(scfgs) == 0 {
+		return false
+	}
+	globalSubnetConfig = scfgs
+	apiKey, _ := scfgs[0].Lookup("api_key")
+	lic, _ := scfgs[0].Lookup("license")
+	return apiKey != "" || lic != ""
+}
+
+// initSupportReport prepares a command that produces a report (perf, diag,
+// inspect, profile). Without SUBNET credentials the report stays local, as
+// with --airgap, and SUBNET is never contacted or mentioned. With them, the
+// command uploads as before. subnet reports which of the two applies.
+func initSupportReport(ctx *cli.Context, aliasedURL string) (alias, apiKey string, subnet bool) {
+	alias, _ = url2Alias(aliasedURL)
+	subnet = subnetConfigured(ctx, alias)
+	if !subnet {
+		globalAirgapped = true
+	}
+
+	alias, apiKey = initSubnetConnectivity(ctx, aliasedURL, true)
+	if !globalAirgapped && len(apiKey) == 0 {
+		// api key not passed as flag. Check that the cluster is registered.
+		apiKey = validateClusterRegistered(alias, true)
+	}
+	return alias, apiKey, subnet
 }
 
 // isFeatureEnabled - checks if a feature is enabled in MinIO config
