@@ -30,6 +30,7 @@ var licenseSubcommands = []cli.Command{
 
 var licenseCmd = cli.Command{
 	Name:            "license",
+	Hidden:          true,
 	Usage:           "license related commands",
 	Action:          mainlicense,
 	Before:          setGlobalsFromContext,

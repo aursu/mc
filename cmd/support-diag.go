@@ -69,7 +69,7 @@ var supportDiagFlags = append([]cli.Flag{
 var supportDiagCmd = cli.Command{
 	Name:         "diag",
 	Aliases:      []string{"diagnostics"},
-	Usage:        "upload health data for diagnostics",
+	Usage:        "generate health data for diagnostics",
 	OnUsageError: onUsageError,
 	Action:       mainSupportDiag,
 	Before:       setGlobalsFromContext,
@@ -84,13 +84,10 @@ FLAGS:
   {{range .VisibleFlags}}{{.}}
   {{end}}
 EXAMPLES:
-  1. Upload MinIO diagnostics report for cluster with alias 'myminio' to SUBNET
+  1. Generate and save MinIO diagnostics report for cluster with alias 'myminio'
      {{.Prompt}} {{.HelpName}} myminio
 
-  2. Generate MinIO diagnostics report for cluster with alias 'myminio', save and upload to SUBNET manually
-     {{.Prompt}} {{.HelpName}} myminio --airgap
-
-  3. Upload MinIO diagnostics report for cluster with alias 'myminio' to SUBNET, with strict anonymization
+  2. Generate and save MinIO diagnostics report for cluster with alias 'myminio', with strict anonymization
      {{.Prompt}} {{.HelpName}} myminio --anonymize=strict
 `,
 }
@@ -195,11 +192,7 @@ func mainSupportDiag(ctx *cli.Context) error {
 
 	// Get the alias parameter from cli
 	aliasedURL := ctx.Args().Get(0)
-	alias, apiKey := initSubnetConnectivity(ctx, aliasedURL, true)
-	if len(apiKey) == 0 {
-		// api key not passed as flag. Check that the cluster is registered.
-		apiKey = validateClusterRegistered(alias, true)
-	}
+	alias, apiKey, _ := initSupportReport(ctx, aliasedURL)
 
 	// Create a new MinIO Admin Client
 	client := getClient(aliasedURL)

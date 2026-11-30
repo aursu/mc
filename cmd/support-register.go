@@ -30,6 +30,7 @@ var supportRegisterFlags = append([]cli.Flag{
 
 var supportRegisterCmd = cli.Command{
 	Name:               "register",
+	Hidden:             true,
 	Usage:              "register with MinIO subscription network",
 	OnUsageError:       onUsageError,
 	Action:             mainSupportRegister,

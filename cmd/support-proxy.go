@@ -29,6 +29,7 @@ var supportProxySubcommands = []cli.Command{
 
 var supportProxyCmd = cli.Command{
 	Name:            "proxy",
+	Hidden:          true,
 	Usage:           "configure proxy",
 	Action:          mainSupportProxy,
 	OnUsageError:    onUsageError,
