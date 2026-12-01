@@ -6,6 +6,7 @@ name: Release image
 #
 #   tag RELEASE.<UTC time>.aursu.N  -> build, check, push :<tag> and :latest,
 #                                     then the GitHub Release (github-release.yml)
+#                                     and its binaries (release-binaries.yml)
 #   pull request touching the image -> build and check only
 on:
   push:
@@ -124,3 +125,14 @@ jobs:
     with:
       tag: ${{ github.ref_name }}
       latest: true
+
+  # mc-linux-amd64 and mc-linux-arm64 on the Release page (release-binaries.yml).
+  binaries:
+    name: Release binaries
+    needs: github-release
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write # upload Release assets
+    uses: ./.github/workflows/release-binaries.yml
+    with:
+      tag: ${{ github.ref_name }}
