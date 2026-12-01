@@ -236,7 +236,8 @@ jobs:
             echo "uploaded: ${upload[*]}"
           fi
 
-      # What a user downloads, by the Release's own URL.
+      # What a user downloads, by the Release's own URL. GitHub's asset CDN
+      # sometimes answers "618 jwt:expired"; curl retries.
       - name: Check the download
         shell: bash
         working-directory: dist
@@ -248,10 +249,10 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends minisign >/dev/null
           for arch in amd64 arm64; do
             url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/mc-linux-$arch"
-            curl -fsSL -o "$RUNNER_TEMP/get/mc" "$url"
-            curl -fsSL -o "$RUNNER_TEMP/get/mc.sha256sum" "$url.sha256sum"
+            curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/get/mc" "$url"
+            curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/get/mc.sha256sum" "$url.sha256sum"
             (cd "$RUNNER_TEMP/get" && sha256sum -c mc.sha256sum)
-            curl -fsSL -o "$RUNNER_TEMP/get/mc.minisig" "$url.minisig"
+            curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/get/mc.minisig" "$url.minisig"
             minisign -V -P "$MINISIGN_PUBLIC_KEY" -m "$RUNNER_TEMP/get/mc" -x "$RUNNER_TEMP/get/mc.minisig"
             cmp "$RUNNER_TEMP/get/mc" "mc-linux-$arch"
           done
