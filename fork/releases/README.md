@@ -61,6 +61,9 @@ Each result goes into the release report (`fork/reports/NN-release-aursu.<N>.md`
    jobs included; `docker pull ghcr.io/aursu/mc:<tag>` works without
    logging in (the package is public) and `mc --version` prints the tag
    and the tagged commit; the Release page has `mc-linux-amd64`,
-   `mc-linux-arm64` and their `.sha256sum` files.
+   `mc-linux-arm64` and their `.sha256sum` and `.minisig` files; the
+   release information files `https://aursu.github.io/client/mc/release/linux-{amd64,arm64}/mc.sha256sum`
+   name the new tag after the next Pages run of aursu/aursu.github.io (its
+   daily schedule, or by hand), so that `mc update` finds it.
 7. aursu/minio: `buildscripts/install-mc.sh` pins the new tag and commit,
    by pull request; the server image ships it with its next release.
