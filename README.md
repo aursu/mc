@@ -72,7 +72,7 @@ Upstream's binary downloads and container images are withdrawn. This fork provid
 
 See [GitHub Releases](https://github.com/aursu/mc/releases) for the fork's releases (`RELEASE.*.aursu.*`). Upstream's historical release notes remain at [upstream releases](https://github.com/minio/mc/releases).
 
-`mc update` and the update notice of `mc` still look for upstream releases on `dl.min.io`, which no longer serves them; update by downloading a newer binary, pulling a newer image or rebuilding.
+`mc update` replaces a downloaded binary with the latest release: it reads the release information from `https://aursu.github.io/client/mc/release/<os>-<arch>/mc.sha256sum`, downloads `mc-<os>-<arch>` from the GitHub Release, and checks its SHA-256 and its minisign signature with the fork's release key (`RWTvgOld+/06Lrk1N2l2Xl/dlFuXqfNFB94zvnrREww9vLNQix3OIt16`, also in `MC_UPDATE_MINISIGN_PUBKEY` to replace it). Releases are published for Linux `amd64` and `arm64`. In a container, `mc update` prints the `docker pull` command for the new image instead.
 
 ## Binary Download
 
@@ -87,7 +87,14 @@ chmod +x mc
 ./mc --help
 ```
 
-The binaries are static and are built in the same way as the container image's `mc`. A given release is under `releases/download/<tag>/` instead of `releases/latest/download/`.
+The binaries are static and are built in the same way as the container image's `mc`. Each has a minisign signature next to it. To check it as well:
+
+```sh
+curl -fsSL -o mc.minisig https://github.com/aursu/mc/releases/latest/download/mc-linux-amd64.minisig
+minisign -V -m mc -x mc.minisig -P RWTvgOld+/06Lrk1N2l2Xl/dlFuXqfNFB94zvnrREww9vLNQix3OIt16
+```
+
+A given release is under `releases/download/<tag>/` instead of `releases/latest/download/`.
 
 ## Container Image
 ```sh

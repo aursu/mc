@@ -30,6 +30,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -80,10 +81,34 @@ EXAMPLES:
 const (
 	mcReleaseTagTimeLayout = "2006-01-02T15-04-05Z"
 	mcOSARCH               = runtime.GOOS + "-" + runtime.GOARCH
-	mcReleaseURL           = "https://dl.min.io/client/mc/release/" + mcOSARCH + "/"
+
+	// mcReleaseURL - the fork's release information files, in dl.min.io's
+	// layout: <mcReleaseURL>mc.sha256sum holds "<sha256> mc.<release tag>"
+	// of the latest release. Published by aursu/aursu.github.io's Pages
+	// workflow from the latest aursu/mc GitHub Release.
+	mcReleaseURL = "https://aursu.github.io/client/mc/release/" + mcOSARCH + "/"
+
+	// mcReleaseDownloadURL - where the release binaries and their minisign
+	// signatures are: <mcReleaseDownloadURL><tag>/mc-<os>-<arch>[.minisig].
+	mcReleaseDownloadURL = "https://github.com/aursu/mc/releases/download/"
+
+	// mcReleaseImage - the fork's release image.
+	mcReleaseImage = "ghcr.io/aursu/mc"
 
 	envMinisignPubKey = "MC_UPDATE_MINISIGN_PUBKEY"
+
+	// defaultMinisignPubkey - the fork's release signing key (minisign key ID
+	// 2E3AFDFB5DE980EF), shared with aursu/minio; release-binaries.yml signs
+	// every release binary with its secret half. MC_UPDATE_MINISIGN_PUBKEY
+	// replaces it; an empty value does not turn verification off.
+	// Update this whenever the key is rotated (fork/notes/13-self-update.md).
+	defaultMinisignPubkey = "RWTvgOld+/06Lrk1N2l2Xl/dlFuXqfNFB94zvnrREww9vLNQix3OIt16"
 )
+
+// releaseTagPattern - a release tag as the fork names them,
+// RELEASE.<UTC time>[.<suffix>...], e.g. RELEASE.2026-12-01T00-00-00Z.aursu.3.
+// The tag from the release information file goes into the download URL.
+var releaseTagPattern = regexp.MustCompile(`^RELEASE\.[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}Z(\.[A-Za-z0-9-]+){0,2}$`)
 
 // For windows our files have .exe additionally.
 var mcReleaseWindowsInfoURL = mcReleaseURL + "mc.exe.sha256sum"
@@ -294,6 +319,9 @@ func parseReleaseData(data string) (sha256Hex string, releaseTime time.Time, rel
 	if fields[0] != "mc" {
 		return sha256Hex, releaseTime, "", probe.NewError(fmt.Errorf("Unknown release `%s`", releaseInfo))
 	}
+	if !releaseTagPattern.MatchString(fields[1]) {
+		return sha256Hex, releaseTime, "", probe.NewError(fmt.Errorf("Unknown release tag `%s`", fields[1]))
+	}
 
 	releaseTime, err = releaseTagToReleaseTime(fields[1])
 	if err != nil {
@@ -312,20 +340,25 @@ func getLatestReleaseTime(customReleaseURL string, timeout time.Duration) (sha25
 	return parseReleaseData(data)
 }
 
+// getDownloadURL - the URL of the release binary for releaseTag. For the
+// default release information file it is the GitHub Release asset
+// mc-<os>-<arch>; for a custom one (a mirror) the binary sits next to it as
+// mc.<release tag>, as on dl.min.io. In a container it is the command that
+// pulls the release image instead. The minisign signature is the binary URL
+// + ".minisig" in both cases.
 func getDownloadURL(customReleaseURL, releaseTag string) (downloadURL string) {
-	// Check if we are docker environment, return docker update command
 	if IsDocker() {
-		// Construct release tag name.
-		return fmt.Sprintf("docker pull minio/mc:%s", releaseTag)
+		return fmt.Sprintf("docker pull %s:%s", mcReleaseImage, releaseTag)
 	}
 
+	defaultURL := mcReleaseDownloadURL + releaseTag + "/mc-" + mcOSARCH
 	if customReleaseURL == "" {
-		return mcReleaseURL + "archive/mc." + releaseTag
+		return defaultURL
 	}
 
 	u, e := url.Parse(customReleaseURL)
 	if e != nil {
-		return mcReleaseURL + "archive/mc." + releaseTag
+		return defaultURL
 	}
 
 	u.Path = path.Dir(u.Path) + "/mc." + releaseTag
@@ -422,8 +455,7 @@ func getUpdateReaderFromURL(u *url.URL, transport http.RoundTripper) (io.ReadClo
 	return newProgressReader(resp.Body, "mc", resp.ContentLength), nil
 }
 
-func doUpdate(customReleaseURL, sha256Hex string, latestReleaseTime time.Time, releaseTag string, ok bool) (updateStatusMsg string, err *probe.Error) {
-	fmtReleaseTime := latestReleaseTime.Format(mcReleaseTagTimeLayout)
+func doUpdate(customReleaseURL, sha256Hex string, _ time.Time, releaseTag string, ok bool) (updateStatusMsg string, err *probe.Error) {
 	if !ok {
 		updateStatusMsg = colorGreenBold("mc update to version %s canceled.",
 			releaseTag)
@@ -453,42 +485,42 @@ func doUpdate(customReleaseURL, sha256Hex string, latestReleaseTime time.Time, r
 		Checksum: sha256Sum,
 	}
 
-	minisignPubkey := env.Get(envMinisignPubKey, "")
-	if minisignPubkey != "" {
-		v := selfupdate.NewVerifier()
-		u.Path = path.Dir(u.Path) + "/mc." + releaseTag + ".minisig"
-		if e = v.LoadFromURL(u.String(), minisignPubkey, transport); e != nil {
-			return updateStatusMsg, probe.NewError(e)
-		}
-		opts.Verifier = v
+	// The signature is next to the binary (getDownloadURL).
+	v := selfupdate.NewVerifier()
+	sigURL := *u
+	sigURL.Path += ".minisig"
+	if e = v.LoadFromURL(sigURL.String(), env.Get(envMinisignPubKey, defaultMinisignPubkey), transport); e != nil {
+		return updateStatusMsg, probe.NewError(fmt.Errorf("signature loading failed for %s: %w", sigURL.String(), e))
 	}
+	opts.Verifier = v
 
 	if e := opts.CheckPermissions(); e != nil {
 		permErrMsg := fmt.Sprintf(" failed with: %s", e)
-		updateStatusMsg = colorYellowBold("mc update to version RELEASE.%s %s.",
-			fmtReleaseTime, permErrMsg)
+		updateStatusMsg = colorYellowBold("mc update to version %s %s.",
+			releaseTag, permErrMsg)
 		return updateStatusMsg, nil
 	}
 
 	if e = selfupdate.Apply(rc, opts); e != nil {
 		if re := selfupdate.RollbackError(e); re != nil {
 			rollBackErr := fmt.Sprintf("Failed to rollback from bad update: %v", re)
-			updateStatusMsg = colorYellowBold("mc update to version RELEASE.%s %s.", fmtReleaseTime, rollBackErr)
+			updateStatusMsg = colorYellowBold("mc update to version %s %s.", releaseTag, rollBackErr)
 			return updateStatusMsg, probe.NewError(e)
 		}
 
 		var pathErr *os.PathError
 		if errors.As(e, &pathErr) {
 			pathErrMsg := fmt.Sprintf("Unable to update the binary at %s: %v", filepath.Dir(pathErr.Path), pathErr.Err)
-			updateStatusMsg = colorYellowBold("mc update to version RELEASE.%s %s.",
-				fmtReleaseTime, pathErrMsg)
+			updateStatusMsg = colorYellowBold("mc update to version %s %s.",
+				releaseTag, pathErrMsg)
 			return updateStatusMsg, nil
 		}
 
-		return colorYellowBold(fmt.Sprintf("Error in mc update to version RELEASE.%s %v.", fmtReleaseTime, e)), nil
+		// A refused checksum or signature is an error: mc exits non-zero.
+		return updateStatusMsg, probe.NewError(fmt.Errorf("mc update to version %s failed: %w", releaseTag, e))
 	}
 
-	return colorGreenBold("mc updated to version RELEASE.%s successfully.", fmtReleaseTime), nil
+	return colorGreenBold("mc updated to version %s successfully.", releaseTag), nil
 }
 
 type updateMessage struct {
@@ -540,6 +572,11 @@ func mainUpdate(ctx *cli.Context) {
 		Status:  "success",
 		Message: updateMsg,
 	})
+
+	// In a container the update is a new image; the message names it.
+	if IsDocker() {
+		os.Exit(1)
+	}
 
 	// Avoid updating mc development, source builds.
 	if updateMsg != "" {
