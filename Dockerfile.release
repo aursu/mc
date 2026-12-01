@@ -1,4 +1,5 @@
-# Release image of the fork (ghcr.io/aursu/mc), linux/amd64.
+# Release image of the fork (ghcr.io/aursu/mc), linux/amd64, and the
+# release binaries mc-linux-amd64 and mc-linux-arm64 (target "dist").
 #
 # The OCI labels the Rocky base image sets (title, description, url,
 # vendor, authors) describe Rocky; they are overridden below.
@@ -39,7 +40,11 @@ RUN --mount=type=cache,target=/go/pkg/mod \
         set -- "${release_time%%T*}T$(echo "${release_time#*T}" | tr - :)"; \
     fi; \
     ldflags="$(go run buildscripts/gen-ldflags.go "$@")"; \
-    CGO_ENABLED=0 go build -tags kqueue -trimpath -ldflags "$ldflags" -o /out/bin/mc; \
+    for arch in amd64 arm64; do \
+        CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -tags kqueue -trimpath -ldflags "$ldflags" \
+            -o /out/dist/mc-linux-$arch; \
+    done; \
+    install -D /out/dist/mc-linux-"$(go env GOARCH)" /out/bin/mc; \
     /out/bin/mc --version
 
 # Files with the reference image's modes.
@@ -48,6 +53,11 @@ RUN chmod 0711 /out/bin/mc && \
     chmod 0444 /out/ca-trust/tls-ca-bundle.pem && \
     install -D -m 0664 CREDITS /out/licenses/CREDITS && \
     install -D -m 0664 LICENSE /out/licenses/LICENSE
+
+# The release binaries, the same build as the image's mc (release-binaries.yml):
+#   docker build -f Dockerfile.release --target dist --output type=local,dest=dist .
+FROM scratch AS dist
+COPY --from=build /out/dist/ /
 
 FROM quay.io/rockylinux/rockylinux:9-ubi-micro@sha256:223e4ec87e98351ed4af2bc63c1f09a19332af2f6419b89f5a5e03aa4ead4208
 

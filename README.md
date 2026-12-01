@@ -65,13 +65,29 @@ MinIO Client (mc) provides a modern alternative to UNIX commands like ls, cat, c
 
 Upstream's binary downloads and container images are withdrawn. This fork provides:
 
-1. **Prebuilt container images** at `ghcr.io/aursu/mc` (`linux/amd64`)
-2. **A container image built from source** with `Dockerfile.release` (no local Go toolchain needed)
-3. **Compilation from source** from `https://github.com/aursu/mc`
+1. **Prebuilt binaries** for Linux (`amd64`, `arm64`) attached to each release from `RELEASE.2026-12-01T08-16-46Z.aursu.3` on
+2. **Prebuilt container images** at `ghcr.io/aursu/mc` (`linux/amd64`)
+3. **A container image built from source** with `Dockerfile.release` (no local Go toolchain needed)
+4. **Compilation from source** from `https://github.com/aursu/mc`
 
 See [GitHub Releases](https://github.com/aursu/mc/releases) for the fork's releases (`RELEASE.*.aursu.*`). Upstream's historical release notes remain at [upstream releases](https://github.com/minio/mc/releases).
 
-`mc update` and the update notice of `mc` still look for upstream releases on `dl.min.io`, which no longer serves them; update by pulling a newer image or rebuilding.
+`mc update` and the update notice of `mc` still look for upstream releases on `dl.min.io`, which no longer serves them; update by downloading a newer binary, pulling a newer image or rebuilding.
+
+## Binary Download
+
+The newest release, Linux on `amd64` (use `mc-linux-arm64` on `arm64`):
+
+```sh
+curl -fsSLO https://github.com/aursu/mc/releases/latest/download/mc-linux-amd64
+curl -fsSL -o mc.sha256sum https://github.com/aursu/mc/releases/latest/download/mc-linux-amd64.sha256sum
+mv mc-linux-amd64 mc
+sha256sum -c mc.sha256sum
+chmod +x mc
+./mc --help
+```
+
+The binaries are static and are built in the same way as the container image's `mc`. A given release is under `releases/download/<tag>/` instead of `releases/latest/download/`.
 
 ## Container Image
 ```sh
