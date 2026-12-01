@@ -25,7 +25,11 @@ Date: 2026-12-01.
      and against the built files.
 
    It is called by `release-image.yml` after the GitHub Release is created,
-   and it can be run by hand with a tag for an older release.
+   ~~and it can be run by hand with a tag for an older release.~~
+   **Correction (2026-12-01):** not for a tag made before this change: the workflow
+   built with the tag's own `Dockerfile.release`, which has no `dist` stage
+   there. The first run, for aursu.3, failed with `target stage "dist" could
+   not be found`. Fixed in note 12.
    Attached files that are identical are left alone. If they differ, the
    run fails, unless `replace` is set.
 3. **`release-image.yml`**: calls it (job "Release binaries") for a tag.
@@ -59,7 +63,8 @@ the download as `mc`.
 - **Build in `release-image.yml`'s image job and pass the files on.** An
   older tag could then get binaries only by rerunning the image job, which
   pushes the image again. A separate workflow attaches to any tag and
-  leaves the image alone.
+  leaves the image alone. (**Correction (2026-12-01):** any tag only
+  since note 12.)
 - **arm64 check under QEMU.** A native `ubuntu-24.04-arm` runner is free
   for public repositories and needs no emulation setup.
 - **Other platforms** (darwin, windows, other Linux architectures):
@@ -88,3 +93,4 @@ On the build server, the branch built with
 The workflow itself runs for the first time after the merge: by hand for
 `RELEASE.2026-12-01T08-16-46Z.aursu.3`, which then gets its binaries. That
 run is recorded in the aursu.3 release report.
+**Correction (2026-12-01):** that run failed (see above); note 12.
