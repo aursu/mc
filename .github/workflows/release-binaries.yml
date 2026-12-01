@@ -4,7 +4,9 @@ name: Release binaries
 # stage of Dockerfile.release (the same build as the image's mc), checks each
 # on its own architecture, and attaches them with .sha256sum files to the
 # tag's GitHub Release. Called by release-image.yml after the GitHub Release
-# is created; run by hand for an older tag. fork/notes/11-release-binaries.md.
+# is created; run by hand for an older tag (the recipe is taken from the
+# ref the run is on, the source from the tag; the amd64 binary must equal the
+# tag's published image's mc). fork/notes/11-release-binaries.md.
 #
 # Assets of an existing Release are left alone when they are identical, and
 # the run fails when they differ, unless "replace" is set.
@@ -44,14 +46,28 @@ jobs:
     outputs:
       commit: ${{ steps.tag.outputs.commit }}
     steps:
+      # The recipe comes from the ref the workflow runs on (the tag itself
+      # when release-image.yml calls it), the source from the tag: a tag made
+      # before Dockerfile.release had the "dist" stage still gets binaries.
+      # The check against the published image below proves they are the
+      # release's own build.
+      - name: Check out the recipe
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: recipe
+          sparse-checkout: Dockerfile.release
+          sparse-checkout-cone-mode: false
+
       - name: Check out the tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag }}
+          path: src
 
       - name: Tag
         id: tag
         shell: bash
+        working-directory: src
         env:
           TAG: ${{ inputs.tag }}
         run: |
@@ -66,8 +82,8 @@ jobs:
       - name: Build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
-          file: Dockerfile.release
+          context: src
+          file: recipe/Dockerfile.release
           target: dist
           platforms: linux/amd64
           build-args: RELEASE=${{ inputs.tag }}
@@ -96,6 +112,21 @@ jobs:
             sha256sum "$bin" | awk '{ print $1 "  mc" }' >"$bin.sha256sum"
             cat "$bin.sha256sum"
           done
+
+      # The amd64 binary must be the mc the release image ships, byte for byte.
+      - name: Same as the release image
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          docker pull -q "ghcr.io/aursu/mc:$TAG" >/dev/null
+          id="$(docker create "ghcr.io/aursu/mc:$TAG")"
+          docker cp "$id:/usr/bin/mc" "$RUNNER_TEMP/image-mc"
+          docker rm "$id" >/dev/null
+          sha256sum "$RUNNER_TEMP/image-mc" dist/mc-linux-amd64
+          cmp "$RUNNER_TEMP/image-mc" dist/mc-linux-amd64 ||
+            { echo "::error::mc-linux-amd64 differs from /usr/bin/mc of ghcr.io/aursu/mc:$TAG"; exit 1; }
 
       - name: Keep for the next jobs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
