@@ -17,7 +17,8 @@ Date: 2026-12-01.
    - **build**: checks out the tag, builds `dist`, checks both files are
      static ELF executables of their architecture, checks that the amd64
      binary prints `mc version <tag> (commit-id=<tagged commit>)`, and
-     writes `mc-linux-<arch>.sha256sum` as `<sha256>  mc`;
+     writes `mc-linux-<arch>.sha256sum` as `<sha256>  mc` (up to aursu.4;
+     from the next release `<sha256>  mc-linux-<arch>`, note 14);
    - **check-arm64**: on an `ubuntu-24.04-arm` runner, the same version
      check for the arm64 binary;
    - **attach**: uploads the four files to the tag's GitHub Release, then
@@ -53,7 +54,8 @@ commands stay familiar. The parallel session agreed them for the
 documentation. Upstream's `…/linux-amd64/mc` becomes `mc-linux-amd64`,
 because one Release cannot hold two files called `mc`. The `.sha256sum`
 file names `mc`, as upstream's did, because the documented install saves
-the download as `mc`.
+the download as `mc`. (The premise was wrong, and the name changed: note
+14.)
 
 ## Alternatives rejected
 

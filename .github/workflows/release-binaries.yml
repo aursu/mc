@@ -97,8 +97,8 @@ jobs:
           outputs: type=local,dest=dist
           cache-from: type=gha,scope=release-image
 
-      # The checksum file names the binary "mc", as upstream's did: the
-      # documented install saves the download as mc.
+      # The checksum file names the asset, so that sha256sum -c works on the
+      # files as downloaded (note 14).
       - name: Check and checksum
         shell: bash
         working-directory: dist
@@ -116,7 +116,7 @@ jobs:
           [[ $version == "mc version $TAG (commit-id=$COMMIT)" ]] ||
             { echo "::error::expected mc version $TAG (commit-id=$COMMIT)"; exit 1; }
           for bin in mc-linux-amd64 mc-linux-arm64; do
-            sha256sum "$bin" | awk '{ print $1 "  mc" }' >"$bin.sha256sum"
+            sha256sum "$bin" >"$bin.sha256sum"
             cat "$bin.sha256sum"
           done
 
@@ -249,10 +249,11 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends minisign >/dev/null
           for arch in amd64 arm64; do
             url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/mc-linux-$arch"
-            curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/get/mc" "$url"
-            curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/get/mc.sha256sum" "$url.sha256sum"
-            (cd "$RUNNER_TEMP/get" && sha256sum -c mc.sha256sum)
-            curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/get/mc.minisig" "$url.minisig"
-            minisign -V -P "$MINISIGN_PUBLIC_KEY" -m "$RUNNER_TEMP/get/mc" -x "$RUNNER_TEMP/get/mc.minisig"
-            cmp "$RUNNER_TEMP/get/mc" "mc-linux-$arch"
+            bin="$RUNNER_TEMP/get/mc-linux-$arch"
+            curl -fsSL --retry 5 --retry-all-errors -o "$bin" "$url"
+            curl -fsSL --retry 5 --retry-all-errors -o "$bin.sha256sum" "$url.sha256sum"
+            (cd "$RUNNER_TEMP/get" && sha256sum -c "mc-linux-$arch.sha256sum")
+            curl -fsSL --retry 5 --retry-all-errors -o "$bin.minisig" "$url.minisig"
+            minisign -V -P "$MINISIGN_PUBLIC_KEY" -m "$bin" -x "$bin.minisig"
+            cmp "$bin" "mc-linux-$arch"
           done
