@@ -1,5 +1,12 @@
+> [!NOTE]
+> **`aursu/mc` is a maintained fork of the MinIO Client (`mc`).** This Chinese guide is upstream's and is not maintained in the fork.
+> Its installation part is removed: upstream's downloads (`dl.min.io`, HTTP 410) and container images (`minio/mc` on Docker Hub) are gone, and `brew install minio/stable/mc` or a build of `github.com/minio/mc` gives upstream's archived client, not this fork.
+> To install this fork, see [Distribution & Installation Options](README.md#distribution--installation-options) in the English README: binaries on [GitHub Releases](https://github.com/aursu/mc/releases), images at `ghcr.io/aursu/mc`.
+
+---
+
 # MinIO客户端快速入门指南
-[![Slack](https://slack.min.io/slack?type=svg)](https://slack.min.io) [![Go Report Card](https://goreportcard.com/badge/minio/mc)](https://goreportcard.com/report/minio/mc) [![Docker Pulls](https://img.shields.io/docker/pulls/minio/mc.svg?maxAge=604800)](https://hub.docker.com/r/minio/mc/)
+[![license](https://img.shields.io/badge/license-AGPL%20V3-blue)](LICENSE)
 
 MinIO Client (mc)为ls，cat，cp，mirror，diff，find等UNIX命令提供了一种替代方案。它支持文件系统和兼容Amazon S3的云存储服务（AWS Signature v2和v4）。
 
@@ -24,67 +31,8 @@ update    检查软件更新。
 version   输出版本信息。
 ```
 
-## Docker容器
-### 稳定版
-```
-docker pull minio/mc
-docker run minio/mc ls play
-```
-
-### 尝鲜版
-```
-docker pull minio/mc:edge
-docker run minio/mc:edge ls play
-```
-
-**注意:** 上述示例默认使用MinIO[演示环境](#test-your-setup)做演示，如果想用`mc`操作其它S3兼容的服务，采用下面的方式来启动容器：
-
-```
-docker run -it --entrypoint=/bin/sh minio/mc
-```
-
-然后使用[`mc config`命令](#add-a-cloud-storage-service)。
-
-## macOS
-### Homebrew
-使用[Homebrew](http://brew.sh/)安装mc。
-
-```
-brew install minio/stable/mc
-mc --help
-```
-
-## GNU/Linux
-### 下载二进制文件
-| 平台 | CPU架构 | URL |
-| ---------- | -------- |------|
-|GNU/Linux|64-bit Intel|https://dl.min.io/client/mc/release/linux-amd64/mc |
-
-```
-chmod +x mc
-./mc --help
-```
-
-## Microsoft Windows
-### 下载二进制文件
-| 平台 | CPU架构 | URL |
-| ---------- | -------- |------|
-|Microsoft Windows|64-bit Intel|https://dl.min.io/client/mc/release/windows-amd64/mc.exe |
-
-```
-mc.exe --help
-```
-
-## 通过源码安装
-通过源码安装仅适用于开发人员和高级用户。`mc update`命令不支持基于源码安装的更新通知。请从https://min.io/download/#minio-client下载官方版本。
-
-如果您没有Golang环境，请参照[如何安装Golang](https://golang.org/doc/install)。
-
-```
-go get -d github.com/minio/mc
-cd ${GOPATH}/src/github.com/minio/mc
-make
-```
+## Installation
+See [Distribution & Installation Options](README.md#distribution--installation-options) in the English README.
 
 ## 添加一个云存储服务
 如果你打算仅在POSIX兼容文件系统中使用`mc`,那你可以直接略过本节，跳到[日常使用](#everyday-use)。
