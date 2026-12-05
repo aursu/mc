@@ -89,6 +89,21 @@ A fork notice at the top; the installation sections (Docker Hub images,
 fork's image, `Dockerfile.release` and building from a clone; links to the
 repository's own `CONTRIBUTING.md` and `LICENSE` made relative.
 
+Added 2026-12-05: `README_zh_CN.md` had been left out. It still told
+readers to `docker pull minio/mc` (Docker Hub answers 404), download from
+`dl.min.io` (410), `brew install minio/stable/mc` or build
+`github.com/minio/mc` (both give upstream's archived client), and showed
+upstream's Slack, Go Report Card and Docker Hub badges. Its installation
+sections are replaced by a pointer to the English README's
+"Distribution & Installation Options", with a fork notice at the top
+that says the file is upstream's and not maintained here; the badges by
+the English README's license badge. The usage sections stay as they
+are. Not translated: the English README is the one kept current, and a
+second copy of its installation steps would go stale the same way
+(the checksum order changes with the next release, note 14). Not deleted
+either: the usage part is still right, and links to the file keep
+working.
+
 ### `fork/releases/`
 
 `README.md`: the release procedure and the checklist before and after the
