@@ -45,6 +45,13 @@ The same change in aursu/minio (its note 90, #134).
   the binary before `sha256sum -c`. They follow the newest release, so
   they change in a pull request to `aursu.github.io` merged after the
   next mc release: download, `sha256sum -c`, then rename.
+- **This repository's `README.md`** ("Binary Download") saved the
+  checksum file as `mc.sha256sum` and renamed the binary to `mc` before
+  `sha256sum -c`: right up to aursu.4, broken from the next release. It
+  changes the same way (keep the asset names, check, then rename), in a
+  pull request held until the next release. The minisign check below it
+  needs no change: the signature covers the content, not the file name.
+  (Added 2026-12-05.)
 
 ## Client-visible change (for the release notes)
 
