@@ -80,9 +80,9 @@ The newest release, Linux on `amd64` (use `mc-linux-arm64` on `arm64`):
 
 ```sh
 curl -fsSLO https://github.com/aursu/mc/releases/latest/download/mc-linux-amd64
-curl -fsSL -o mc.sha256sum https://github.com/aursu/mc/releases/latest/download/mc-linux-amd64.sha256sum
+curl -fsSLO https://github.com/aursu/mc/releases/latest/download/mc-linux-amd64.sha256sum
+sha256sum -c mc-linux-amd64.sha256sum
 mv mc-linux-amd64 mc
-sha256sum -c mc.sha256sum
 chmod +x mc
 ./mc --help
 ```
