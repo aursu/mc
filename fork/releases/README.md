@@ -50,9 +50,14 @@ Each result goes into the release report (`fork/reports/NN-release-aursu.<N>.md`
    advisory fixed or stated.
 3. **Library advisories outside OSV:** for each dependency moved since the
    last release, its repository's advisories and release notes.
-4. **Base images:** every pinned digest in `Dockerfile.release` resolves
-   in its registry (`docker buildx imagetools inspect`), not only from a
-   local cache.
+4. **Base images:** the `9-ubi-micro` pin in `Dockerfile.release` is set
+   to the digest the tag names now
+   (`docker buildx imagetools inspect quay.io/rockylinux/rockylinux:9-ubi-micro`),
+   by pull request on the day of the tag. Rocky rebuilds that tag on
+   Sundays at about 08:30 UTC and quay drops the old digest (aursu/minio
+   note 105, aursu/operator note 18): a tag pushed after a Sunday rebuild
+   with the old pin fails to build. Every other pinned digest resolves in
+   its registry, not only from a local cache.
 5. **Release text:** `fork/releases/aursu.<N>.md` is in `master`.
 
 ## After the tag
