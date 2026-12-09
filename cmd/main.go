@@ -394,6 +394,13 @@ func installAutoCompletion() {
 }
 
 func registerBefore(ctx *cli.Context) error {
+	// -vv, -vvv and --copyright print and exit, so they take no command:
+	// without this check the cli package would run it and ignore the flag.
+	// (It handles -v and --version itself.)
+	if (ctx.Bool("vv") || ctx.Bool("vvv") || ctx.Bool("copyright")) && ctx.Args().Present() {
+		return fmt.Errorf("`%s`: -vv, -vvv and --copyright take no command or argument", ctx.Args().First())
+	}
+
 	deprecatedFlagsWarning(ctx)
 
 	if ctx.IsSet("config-dir") {
