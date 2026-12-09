@@ -292,21 +292,42 @@ func initMC() {
 	loadRootCAs()
 }
 
+// procRoot is where the process table is read; a variable for tests.
+var procRoot = "/proc"
+
+// getShellName returns the shell mc runs under, and whether it came from
+// the SHELL environment variable. Without SHELL it names the parent
+// process; the name is empty when that cannot be done, e.g. when a
+// container runtime starts mc directly and the parent is outside its PID
+// namespace. Callers decide whether an unknown shell is an error.
 func getShellName() (string, bool) {
 	shellName := os.Getenv("SHELL")
 	if shellName != "" || runtime.GOOS == "windows" {
 		return strings.ToLower(filepath.Base(shellName)), true
 	}
 
-	ppid := os.Getppid()
-	cmd := exec.Command("ps", "-p", strconv.Itoa(ppid), "-o", "comm=")
-	ppName, err := cmd.Output()
-	if err != nil {
-		fatalIf(probe.NewError(err), "Failed to enable autocompletion. Cannot determine shell type and "+
-			"no SHELL environment variable found")
+	shellName = parentProcessName(os.Getppid())
+	if shellName == "" {
+		return "", false
 	}
-	shellName = strings.TrimSpace(string(ppName))
 	return strings.ToLower(filepath.Base(shellName)), false
+}
+
+// parentProcessName names process ppid from /proc/<ppid>/comm where there
+// is a /proc (Linux, without needing ps, which minimal images lack), and
+// otherwise from ps. It returns "" when neither can name it.
+func parentProcessName(ppid int) string {
+	if ppid <= 0 {
+		return ""
+	}
+	if comm, err := os.ReadFile(filepath.Join(procRoot, strconv.Itoa(ppid), "comm")); err == nil {
+		return strings.TrimSpace(string(comm))
+	}
+	out, err := exec.Command("ps", "-p", strconv.Itoa(ppid), "-o", "comm=").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }
 
 func installAutoCompletion() {
@@ -316,6 +337,10 @@ func installAutoCompletion() {
 	}
 
 	shellName, ok := getShellName()
+	if shellName == "" {
+		fatalIf(probe.NewError(errors.New("unable to name the parent process")),
+			"Failed to enable autocompletion. Cannot determine shell type and no SHELL environment variable found")
+	}
 	if !ok {
 		console.Infoln("No 'SHELL' env var. Your shell is auto determined as '" + shellName + "'.")
 	} else {
