@@ -111,10 +111,10 @@ jobs:
           file mc-linux-arm64 | grep -q 'ELF 64-bit LSB executable, ARM aarch64.*statically linked'
           # mc names itself after its file; users save it as mc.
           install -D -m 0755 mc-linux-amd64 "$RUNNER_TEMP/run/mc"
-          version="$("$RUNNER_TEMP/run/mc" --version | head -n 1)"
+          version="$("$RUNNER_TEMP/run/mc" --version)"
           echo "$version"
-          [[ $version == "mc version $TAG (commit-id=$COMMIT)" ]] ||
-            { echo "::error::expected mc version $TAG (commit-id=$COMMIT)"; exit 1; }
+          [[ $version == "mc version $TAG (commit-id=$COMMIT); go"*" linux/amd64" ]] ||
+            { echo "::error::expected one line: mc version $TAG (commit-id=$COMMIT); go<version> linux/amd64"; exit 1; }
           for bin in mc-linux-amd64 mc-linux-arm64; do
             sha256sum "$bin" >"$bin.sha256sum"
             cat "$bin.sha256sum"
@@ -185,10 +185,10 @@ jobs:
           set -euo pipefail
           # mc names itself after its file; users save it as mc.
           install -D -m 0755 mc-linux-arm64 "$RUNNER_TEMP/run/mc"
-          version="$("$RUNNER_TEMP/run/mc" --version | head -n 1)"
+          version="$("$RUNNER_TEMP/run/mc" --version)"
           echo "$version"
-          [[ $version == "mc version $TAG (commit-id=$COMMIT)" ]] ||
-            { echo "::error::expected mc version $TAG (commit-id=$COMMIT)"; exit 1; }
+          [[ $version == "mc version $TAG (commit-id=$COMMIT); go"*" linux/arm64" ]] ||
+            { echo "::error::expected one line: mc version $TAG (commit-id=$COMMIT); go<version> linux/arm64"; exit 1; }
 
   attach:
     name: Attach to the GitHub Release
