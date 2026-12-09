@@ -59,7 +59,7 @@ RUN chmod 0711 /out/bin/mc && \
 FROM scratch AS dist
 COPY --from=build /out/dist/ /
 
-FROM quay.io/rockylinux/rockylinux:9-ubi-micro@sha256:223e4ec87e98351ed4af2bc63c1f09a19332af2f6419b89f5a5e03aa4ead4208
+FROM quay.io/rockylinux/rockylinux:9-ubi-micro@sha256:56beb2865c39f46979f2f200b44001d285ca082c6ef677cd9be87d59217df681
 
 ARG RELEASE=""
 
