@@ -53,6 +53,10 @@ var mcFlags = []cli.Flag{
 		Name:  "autocompletion",
 		Usage: "install auto-completion for your shell",
 	},
+	cli.BoolFlag{
+		Name:  "copyright",
+		Usage: "print the copyright and license; with --version, after the version line",
+	},
 }
 
 // Help template for mc
@@ -485,11 +489,28 @@ var appCmds = []cli.Command{
 	watchCmd,
 }
 
+// versionLine is the line --version prints: name, release, commit and the
+// Go runtime it was built with.
+func versionLine(name, version, commit string) string {
+	return fmt.Sprintf("%s version %s (commit-id=%s); %s %s/%s\n",
+		name, version, commit, runtime.Version(), runtime.GOOS, runtime.GOARCH)
+}
+
+// copyrightText is what --copyright prints.
+func copyrightText() string {
+	return "Copyright (c) 2015-" + CopyrightYear + " MinIO, Inc.\n" +
+		"License GNU AGPLv3 <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+}
+
+// printMCVersion prints the version line, and the copyright with
+// --copyright, in one write: a reader that stops after the first line
+// (`mc --version | head -n 1`) then leaves no later write to fail.
 func printMCVersion(c *cli.Context) {
-	fmt.Fprintf(c.App.Writer, "%s version %s (commit-id=%s)\n", c.App.Name, c.App.Version, CommitID)
-	fmt.Fprintf(c.App.Writer, "Runtime: %s %s/%s\n", runtime.Version(), runtime.GOOS, runtime.GOARCH)
-	fmt.Fprintf(c.App.Writer, "Copyright (c) 2015-%s MinIO, Inc.\n", CopyrightYear)
-	fmt.Fprintf(c.App.Writer, "License GNU AGPLv3 <https://www.gnu.org/licenses/agpl-3.0.html>\n")
+	text := versionLine(c.App.Name, c.App.Version, CommitID)
+	if c.Bool("copyright") {
+		text += copyrightText()
+	}
+	fmt.Fprint(c.App.Writer, text)
 }
 
 func registerApp(name string) *cli.App {
@@ -504,6 +525,11 @@ func registerApp(name string) *cli.App {
 	app := cli.NewApp()
 	app.Name = name
 	app.Action = func(ctx *cli.Context) error {
+		if ctx.Bool("copyright") {
+			fmt.Fprint(ctx.App.Writer, copyrightText())
+			return nil
+		}
+
 		mcEnable := env.Get("MC_UPDATE", madmin.EnableOn)
 		minioEnable := env.Get("MINIO_UPDATE", madmin.EnableOn)
 
