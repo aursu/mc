@@ -1,4 +1,8 @@
-mc support inspect works in containers; madmin-go and msgp in step with the server
+mc --version is one line; mc support inspect works in containers; madmin-go and msgp in step with the server
+
+### Changed
+
+- `mc --version` prints one line: `mc version <tag> (commit-id=<commit>); go1.27.4 linux/amd64` (#29). The Go runtime, before a line of its own (`Runtime: …`), follows the commit. The copyright and license lines moved behind a new flag: `mc --version --copyright` prints the version line and them, `mc --copyright` only them. **Scripts that read the second line or match the first line of `mc --version` exactly need to adapt**; the tag and commit stay at the start of the line. The release workflows checked the version with `--version | head -n 1`, and the four separate writes could make that check fail on a correct build; one line in one write cannot.
 
 ### Fixes
 
