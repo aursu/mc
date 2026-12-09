@@ -32,6 +32,11 @@ The message appears twice, on standard output (the cli package prints an
 error from `Before`) and on standard error (mc's `main` prints the error
 `Run` returns), as for any error from `registerBefore`.
 
+Also here: the release workflows' version check (`release-image.yml`, both
+checks of `release-binaries.yml`) requires a single line
+(`$version != *$'\n'*`): the pattern's `*` matched a newline, so a
+multi-line output could pass (same change as aursu/minio note 127).
+
 ## Alternatives rejected
 
 - **Print the version and exit, as `-v` does:** the command and its
@@ -50,4 +55,5 @@ On a Linux build host with `golang:1.27.4`:
   cases the command runs).
 - The binary: the table's "this change" column, exit codes read directly;
   `-v`, `-vv`, `-vvv`, `--copyright`, `alias list` unchanged (exit 0).
-- `go vet ./...`, `go test -race ./...`, golangci-lint v2.15.0: clean.
+- `go vet ./...`, `go test -race ./...`, golangci-lint v2.15.0: clean;
+  actionlint 1.7.7 on both workflows: clean.

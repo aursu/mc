@@ -113,7 +113,7 @@ jobs:
           install -D -m 0755 mc-linux-amd64 "$RUNNER_TEMP/run/mc"
           version="$("$RUNNER_TEMP/run/mc" --version)"
           echo "$version"
-          [[ $version == "mc version $TAG (commit-id=$COMMIT); go"*" linux/amd64" ]] ||
+          [[ $version == "mc version $TAG (commit-id=$COMMIT); go"*" linux/amd64" && $version != *$'\n'* ]] ||
             { echo "::error::expected one line: mc version $TAG (commit-id=$COMMIT); go<version> linux/amd64"; exit 1; }
           for bin in mc-linux-amd64 mc-linux-arm64; do
             sha256sum "$bin" >"$bin.sha256sum"
@@ -187,7 +187,7 @@ jobs:
           install -D -m 0755 mc-linux-arm64 "$RUNNER_TEMP/run/mc"
           version="$("$RUNNER_TEMP/run/mc" --version)"
           echo "$version"
-          [[ $version == "mc version $TAG (commit-id=$COMMIT); go"*" linux/arm64" ]] ||
+          [[ $version == "mc version $TAG (commit-id=$COMMIT); go"*" linux/arm64" && $version != *$'\n'* ]] ||
             { echo "::error::expected one line: mc version $TAG (commit-id=$COMMIT); go<version> linux/arm64"; exit 1; }
 
   attach:
