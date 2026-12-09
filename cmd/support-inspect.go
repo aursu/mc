@@ -149,7 +149,11 @@ func mainSupportInspect(ctx *cli.Context) error {
 
 	shellName, _ := getShellName()
 	if runtime.GOOS != "windows" && shellName != "bash" && strings.Contains(prefix, "*") {
-		console.Infoln("Your shell is auto determined as '" + shellName + "', wildcard patterns are only supported with 'bash' SHELL.")
+		if shellName == "" {
+			console.Infoln("Your shell could not be determined, wildcard patterns are only supported with 'bash' SHELL.")
+		} else {
+			console.Infoln("Your shell is auto determined as '" + shellName + "', wildcard patterns are only supported with 'bash' SHELL.")
+		}
 	}
 
 	var publicKey []byte
