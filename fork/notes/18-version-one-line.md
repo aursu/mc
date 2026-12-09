@@ -1,4 +1,4 @@
-# 18 — `mc --version` is one line; `--copyright` prints the rest
+# 18 — `mc --version` is one line; `-vv`, `-vvv` and `--copyright` print the rest
 
 Date: 2026-12-09.
 
@@ -22,9 +22,25 @@ Date: 2026-12-09.
 
   `mc --copyright` alone prints only those two lines and exits, before the
   update check.
-- `cmd/main.go`: `versionLine`, `copyrightText`, `printMCVersion` builds the
-  text and writes it with one `fmt.Fprint`; the application action handles
-  `--copyright` alone. Test `cmd/version-output_test.go`.
+- New global flags `-vv` and `-vvv` (hidden from the flag list, named in
+  the help of `--version`):
+
+  | Flags | Prints |
+  |---|---|
+  | `-v`, `--version` | the one line |
+  | `-vv` | `mc version <tag> (commit-id=<commit>)` and `Runtime: <go> <os>/<arch>`: the first two lines of the old output |
+  | `-vvv`, `-vv --copyright` | `-vv` and the copyright and license: **byte for byte the old `--version`** |
+  | `-v --copyright` | the one line and the copyright and license |
+  | `--copyright` | the copyright and license |
+
+  A script that needs the old output replaces `--version` with `-vvv`.
+  Go's flag package does not count letters: `-vv` is a flag of its own,
+  `-v -v` is `-v`, and `--vv`, `--vvv` work too.
+- `cmd/main.go`: `versionText`, `copyrightText`; `printMCVersion` builds
+  the text the flags ask for and writes it with one `fmt.Fprint`; the
+  `--version` flag's help names `-vv` and `-vvv`; the application action
+  handles `-vv`, `-vvv` and `--copyright` alone. Test
+  `cmd/version-output_test.go`.
 - The release checks read the line without a pipe:
   `.github/workflows/release-image.yml` ("Version stamp") and both checks
   in `.github/workflows/release-binaries.yml` run
@@ -56,8 +72,10 @@ in 2022, #4129 the copyright and license lines) are kept: the runtime at the
 end of the version line, the copyright and license behind `--copyright`.
 
 A script that parsed `mc --version` (the second line, or the first line
-exactly) has to adapt; accepted for this change. The tag and commit stay in
-the same place at the start of the line.
+exactly) gets the old output from `mc -vvv`, byte for byte; accepted for
+this change (Alexander, 2026-12-09). The tag and commit stay at the start
+of the line either way. Every variant is written in one write, so a
+`| head -n 1` reader is safe with any of them.
 
 ## Alternatives rejected
 
@@ -78,12 +96,21 @@ On a Linux build host with `golang:1.27.4`:
 - `go build ./...`, `go vet ./cmd/`, `go test -race ./...` (all packages
   pass), golangci-lint v2.15.0: 0 issues; actionlint 1.7.7 (with
   shellcheck) on both workflows and shellcheck on `image-smoke.sh`: clean.
-- `TestVersionOutput` runs the application with `--version`, `--version
-  --copyright`, `--copyright --version` and `--copyright` alone, compares
-  the exact text and requires one write each.
-- Mutations: writing the copyright with a second `Fprint` fails both
-  `--copyright` cases ("wrote 2 times, want 1"); removing the `--copyright`
-  branch of the action fails "copyright alone".
-- A binary built with release ldflags prints, for the four invocations,
-  the one line; the line and the two copyright lines (both orders); the two
-  copyright lines alone. Exit status 0 each.
+- `TestVersionOutput` runs the application with `--version`, `-v`,
+  `--version --copyright`, `--copyright -v`, `-vv`, `-vvv`, `-vv
+  --copyright` and `--copyright` alone, compares the exact text and
+  requires one write each; `-vvv` is also compared with the old output built
+  the old way (four `Fprintf`).
+- Mutations: writing the copyright with a second `Fprint` fails the five
+  cases with a copyright ("wrote 2 times, want 1"); `-vvv` without the
+  two-line form fails "vvv" and "vvv is the old --version". (The first
+  rework's mutation, no `--copyright` branch in the action, failed
+  "copyright alone".)
+- The branch built with mc `aursu.5`'s ldflags (its tag, commit
+  `f10820c7`, copyright year 2026): `mc -vvv` is byte-identical (`cmp`,
+  231 bytes) to `--version` of the published
+  `ghcr.io/aursu/mc:RELEASE.2026-12-05T17-47-52Z.aursu.5`.
+- A binary built with release ldflags prints the table above for `-v`,
+  `--version`, `-vv`, `-vvv`, `-vv --copyright`, `-v --copyright`,
+  `--copyright`, and `-v -v` (the one line); exit status 0 each. `mc
+  --help` lists `--version, -v` with the new usage and `--copyright`.

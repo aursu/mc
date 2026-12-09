@@ -57,6 +57,18 @@ var mcFlags = []cli.Flag{
 		Name:  "copyright",
 		Usage: "print the copyright and license; with --version, after the version line",
 	},
+	// -vv and -vvv are flags of their own: Go's flag package does not count
+	// repeated letters, so "-v -v" is not -vv.
+	cli.BoolFlag{
+		Name:   "vv",
+		Usage:  "print the version on two lines, as mc did before the one-line --version",
+		Hidden: true,
+	},
+	cli.BoolFlag{
+		Name:   "vvv",
+		Usage:  "print the version on two lines and the copyright and license",
+		Hidden: true,
+	},
 }
 
 // Help template for mc
@@ -489,11 +501,25 @@ var appCmds = []cli.Command{
 	watchCmd,
 }
 
-// versionLine is the line --version prints: name, release, commit and the
-// Go runtime it was built with.
-func versionLine(name, version, commit string) string {
-	return fmt.Sprintf("%s version %s (commit-id=%s); %s %s/%s\n",
-		name, version, commit, runtime.Version(), runtime.GOOS, runtime.GOARCH)
+// versionText is what the version flags print:
+//
+//	-v, --version   one line: name, release, commit; Go runtime
+//	-vv             the same on two lines, the second "Runtime: …"
+//	-vvv            -vv and the copyright and license (-vv --copyright)
+//	--copyright     the copyright and license, after any version text
+func versionText(name, version, commit string, twoLines, copyright bool) string {
+	var text string
+	if twoLines {
+		text = fmt.Sprintf("%s version %s (commit-id=%s)\nRuntime: %s %s/%s\n",
+			name, version, commit, runtime.Version(), runtime.GOOS, runtime.GOARCH)
+	} else {
+		text = fmt.Sprintf("%s version %s (commit-id=%s); %s %s/%s\n",
+			name, version, commit, runtime.Version(), runtime.GOOS, runtime.GOARCH)
+	}
+	if copyright {
+		text += copyrightText()
+	}
+	return text
 }
 
 // copyrightText is what --copyright prints.
@@ -502,14 +528,13 @@ func copyrightText() string {
 		"License GNU AGPLv3 <https://www.gnu.org/licenses/agpl-3.0.html>\n"
 }
 
-// printMCVersion prints the version line, and the copyright with
-// --copyright, in one write: a reader that stops after the first line
-// (`mc --version | head -n 1`) then leaves no later write to fail.
+// printMCVersion prints the version text the flags ask for in one write: a
+// reader that stops after the first line (`mc --version | head -n 1`) then
+// leaves no later write to fail.
 func printMCVersion(c *cli.Context) {
-	text := versionLine(c.App.Name, c.App.Version, CommitID)
-	if c.Bool("copyright") {
-		text += copyrightText()
-	}
+	vvv := c.Bool("vvv")
+	text := versionText(c.App.Name, c.App.Version, CommitID,
+		vvv || c.Bool("vv"), vvv || c.Bool("copyright"))
 	fmt.Fprint(c.App.Writer, text)
 }
 
@@ -519,12 +544,23 @@ func registerApp(name string) *cli.App {
 		Usage: "show help",
 	}
 
+	cli.VersionFlag = cli.BoolFlag{
+		Name:  "version, v",
+		Usage: "print the version in one line; -vv on two lines, -vvv with the copyright and license",
+	}
+
 	// Override default cli version printer
 	cli.VersionPrinter = printMCVersion
 
 	app := cli.NewApp()
 	app.Name = name
 	app.Action = func(ctx *cli.Context) error {
+		// The cli package handles -v and --version itself; -vv and -vvv are
+		// ours, and --copyright alone prints only the copyright.
+		if ctx.Bool("vv") || ctx.Bool("vvv") {
+			printMCVersion(ctx)
+			return nil
+		}
 		if ctx.Bool("copyright") {
 			fmt.Fprint(ctx.App.Writer, copyrightText())
 			return nil

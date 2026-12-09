@@ -19,6 +19,7 @@ package cmd
 
 import (
 	"bytes"
+	"fmt"
 	"runtime"
 	"testing"
 )
@@ -46,21 +47,40 @@ func runMC(t *testing.T, args ...string) *writeCounter {
 	return out
 }
 
+// oldVersionOutput is what --version printed before it became one line,
+// built the way it was: four Fprintf calls.
+func oldVersionOutput() string {
+	var b bytes.Buffer
+	fmt.Fprintf(&b, "%s version %s (commit-id=%s)\n", "mc", ReleaseTag, CommitID)
+	fmt.Fprintf(&b, "Runtime: %s %s/%s\n", runtime.Version(), runtime.GOOS, runtime.GOARCH)
+	fmt.Fprintf(&b, "Copyright (c) 2015-%s MinIO, Inc.\n", CopyrightYear)
+	fmt.Fprintf(&b, "License GNU AGPLv3 <https://www.gnu.org/licenses/agpl-3.0.html>\n")
+	return b.String()
+}
+
 func TestVersionOutput(t *testing.T) {
-	line := "mc version " + ReleaseTag + " (commit-id=" + CommitID + "); " +
+	oneLine := "mc version " + ReleaseTag + " (commit-id=" + CommitID + "); " +
 		runtime.Version() + " " + runtime.GOOS + "/" + runtime.GOARCH + "\n"
+	twoLines := "mc version " + ReleaseTag + " (commit-id=" + CommitID + ")\n" +
+		"Runtime: " + runtime.Version() + " " + runtime.GOOS + "/" + runtime.GOARCH + "\n"
 	copyright := "Copyright (c) 2015-" + CopyrightYear + " MinIO, Inc.\n" +
 		"License GNU AGPLv3 <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+	cfg := t.TempDir() // the application's Before runs for flags it handles itself
 
 	for _, tc := range []struct {
 		name string
 		args []string
 		want string
 	}{
-		{"version", []string{"--version"}, line},
-		{"version then copyright", []string{"--version", "--copyright"}, line + copyright},
-		{"copyright then version", []string{"--copyright", "--version"}, line + copyright},
-		{"copyright alone", []string{"--config-dir", t.TempDir(), "--copyright"}, copyright},
+		{"version", []string{"--version"}, oneLine},
+		{"v", []string{"-v"}, oneLine},
+		{"version then copyright", []string{"--version", "--copyright"}, oneLine + copyright},
+		{"copyright then v", []string{"--copyright", "-v"}, oneLine + copyright},
+		{"vv", []string{"--config-dir", cfg, "-vv"}, twoLines},
+		{"vvv", []string{"--config-dir", cfg, "-vvv"}, twoLines + copyright},
+		{"vv copyright", []string{"--config-dir", cfg, "-vv", "--copyright"}, twoLines + copyright},
+		{"vvv is the old --version", []string{"--config-dir", cfg, "-vvv"}, oldVersionOutput()},
+		{"copyright alone", []string{"--config-dir", cfg, "--copyright"}, copyright},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := runMC(t, tc.args...)
