@@ -21,7 +21,10 @@ import (
 	"bytes"
 	"fmt"
 	"runtime"
+	"strings"
 	"testing"
+
+	"github.com/minio/cli"
 )
 
 // writeCounter keeps what is written and counts the Write calls.
@@ -91,6 +94,42 @@ func TestVersionOutput(t *testing.T) {
 			// writer nothing more to write into a closed pipe.
 			if out.writes != 1 {
 				t.Fatalf("mc %v wrote %d times, want 1", tc.args, out.writes)
+			}
+		})
+	}
+}
+
+// TestVersionFlagsWithCommand: -vv, -vvv or --copyright with a command or
+// an unknown word is refused before the command runs (fork note 19); an
+// unknown command alone still ends in commandNotFound's error. The alias
+// command's action is replaced by a recorder.
+func TestVersionFlagsWithCommand(t *testing.T) {
+	cfg := t.TempDir()
+	for _, tc := range []struct {
+		name    string
+		args    []string
+		wantErr string // a substring of Run's error
+	}{
+		{"vv with unknown", []string{"--config-dir", cfg, "-vv", "bogus"}, "take no command"},
+		{"vvv with alias", []string{"--config-dir", cfg, "-vvv", "alias", "list"}, "take no command"},
+		{"copyright with alias", []string{"--config-dir", cfg, "--copyright", "alias", "list"}, "take no command"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := registerApp("mc")
+			app.Writer = &writeCounter{}
+			aliasRan := false
+			for i := range app.Commands {
+				if app.Commands[i].Name == "alias" {
+					app.Commands[i].Action = func(*cli.Context) error { aliasRan = true; return nil }
+					app.Commands[i].Subcommands = nil
+				}
+			}
+			err := app.Run(append([]string{"mc"}, tc.args...))
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("mc %v: error %v, want one containing %q", tc.args, err, tc.wantErr)
+			}
+			if aliasRan {
+				t.Fatalf("mc %v: the alias command ran", tc.args)
 			}
 		})
 	}
