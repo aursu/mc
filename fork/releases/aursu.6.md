@@ -2,7 +2,7 @@ mc --version is one line; mc support inspect works in containers; madmin-go and 
 
 ### Changed
 
-- `mc --version` prints one line: `mc version <tag> (commit-id=<commit>); go1.27.4 linux/amd64` (#29). The Go runtime, before a line of its own (`Runtime: …`), follows the commit. The copyright and license lines moved behind a new flag: `mc --version --copyright` prints the version line and them, `mc --copyright` only them. **Scripts that read the second line or match the first line of `mc --version` exactly need to adapt**; the tag and commit stay at the start of the line. The release workflows checked the version with `--version | head -n 1`, and the four separate writes could make that check fail on a correct build; one line in one write cannot.
+- `mc --version` (and `mc -v`) prints one line: `mc version <tag> (commit-id=<commit>); go1.27.4 linux/amd64` (#29). The Go runtime, before a line of its own (`Runtime: …`), follows the commit. **Scripts that read the old four-line output switch to `mc -vvv`, which prints it byte for byte.** `mc -vv` prints the first two lines of the old output (version and `Runtime: …`), and the copyright and license lines are behind a new flag: `mc -v --copyright` adds them to the one line, `mc --copyright` prints only them. The release workflows checked the version with `--version | head -n 1`, and the four separate writes could make that check fail on a correct build; every variant is now one write.
 
 ### Fixes
 
