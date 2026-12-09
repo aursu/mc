@@ -154,7 +154,7 @@ main() {
 	trap cleanup EXIT
 	cleanup
 	log_info "mc image: $MC_IMAGE"
-	docker run --rm "$MC_IMAGE" --version | head -n 1
+	docker run --rm "$MC_IMAGE" --version
 	start_server
 	wait_ready
 	round_trip
