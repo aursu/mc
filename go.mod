@@ -128,6 +128,6 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/minio/madmin-go/v3 => github.com/aursu/minio-madmin-go/v3 v3.0.110-aursu.1
+replace github.com/minio/madmin-go/v3 => github.com/aursu/minio-madmin-go/v3 v3.0.110-aursu.2
 
-replace github.com/tinylib/msgp => github.com/aursu/msgp v1.6.5-aursu.2
+replace github.com/tinylib/msgp => github.com/aursu/msgp v1.6.5-aursu.3
