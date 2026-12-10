@@ -27,6 +27,7 @@ import (
 	"reflect"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -69,6 +70,19 @@ var mcFlags = []cli.Flag{
 		Usage:  "print the version on two lines and the copyright and license",
 		Hidden: true,
 	},
+}
+
+// mcVersionFlag is -v and --version. It is the app's own flag, not the cli
+// package's (HideVersion): the cli package would print the version before
+// registerBefore runs, and so accept "-v alias list" or "-v -vv bogus".
+var mcVersionFlag = cli.BoolFlag{
+	Name:  "version, v",
+	Usage: "print the version in one line; -vv on two lines, -vvv with the copyright and license",
+}
+
+// versionAsked tells whether any version flag is given.
+func versionAsked(ctx *cli.Context) bool {
+	return ctx.Bool("version") || ctx.Bool("vv") || ctx.Bool("vvv") || ctx.Bool("copyright")
 }
 
 // Help template for mc
@@ -394,11 +408,15 @@ func installAutoCompletion() {
 }
 
 func registerBefore(ctx *cli.Context) error {
-	// -vv, -vvv and --copyright print and exit, so they take no command:
-	// without this check the cli package would run it and ignore the flag.
-	// (It handles -v and --version itself.)
-	if (ctx.Bool("vv") || ctx.Bool("vvv") || ctx.Bool("copyright")) && ctx.Args().Present() {
-		return fmt.Errorf("`%s`: -vv, -vvv and --copyright take no command or argument", ctx.Args().First())
+	// The version flags print and exit (in the app's action), so they take
+	// no command: without this check the cli package would run it and
+	// ignore the flag. Nor do they need the configuration: return before it
+	// is migrated or created, so that they work with a read-only home.
+	if versionAsked(ctx) {
+		if ctx.Args().Present() {
+			return fmt.Errorf("`%s`: -v, -vv, -vvv and --copyright take no command or argument", ctx.Args().First())
+		}
+		return nil
 	}
 
 	deprecatedFlagsWarning(ctx)
@@ -551,20 +569,12 @@ func registerApp(name string) *cli.App {
 		Usage: "show help",
 	}
 
-	cli.VersionFlag = cli.BoolFlag{
-		Name:  "version, v",
-		Usage: "print the version in one line; -vv on two lines, -vvv with the copyright and license",
-	}
-
-	// Override default cli version printer
-	cli.VersionPrinter = printMCVersion
-
 	app := cli.NewApp()
 	app.Name = name
 	app.Action = func(ctx *cli.Context) error {
-		// The cli package handles -v and --version itself; -vv and -vvv are
-		// ours, and --copyright alone prints only the copyright.
-		if ctx.Bool("vv") || ctx.Bool("vvv") {
+		// The version flags (mcVersionFlag, mcFlags); --copyright alone
+		// prints only the copyright.
+		if ctx.Bool("version") || ctx.Bool("vv") || ctx.Bool("vvv") {
 			printMCVersion(ctx)
 			return nil
 		}
@@ -601,7 +611,8 @@ func registerApp(name string) *cli.App {
 	app.Commands = appCmds
 	app.Author = "MinIO, Inc."
 	app.Version = ReleaseTag
-	app.Flags = append(mcFlags, globalFlags...)
+	app.Flags = slices.Concat(mcFlags, globalFlags, []cli.Flag{mcVersionFlag})
+	app.HideVersion = true // -v and --version are mcVersionFlag
 	app.CustomAppHelpTemplate = mcHelpTemplate
 	app.EnableBashCompletion = true
 	app.OnUsageError = onUsageError
