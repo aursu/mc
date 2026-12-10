@@ -20,6 +20,8 @@ package cmd
 import (
 	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -99,10 +101,10 @@ func TestVersionOutput(t *testing.T) {
 	}
 }
 
-// TestVersionFlagsWithCommand: -vv, -vvv or --copyright with a command or
-// an unknown word is refused before the command runs (fork note 19); an
-// unknown command alone still ends in commandNotFound's error. The alias
-// command's action is replaced by a recorder.
+// TestVersionFlagsWithCommand: a version flag (-v and --version included)
+// with a command or an unknown word is refused before the command runs
+// (fork notes 19, 20). The alias command's action is replaced by a
+// recorder.
 func TestVersionFlagsWithCommand(t *testing.T) {
 	cfg := t.TempDir()
 	for _, tc := range []struct {
@@ -113,6 +115,11 @@ func TestVersionFlagsWithCommand(t *testing.T) {
 		{"vv with unknown", []string{"--config-dir", cfg, "-vv", "bogus"}, "take no command"},
 		{"vvv with alias", []string{"--config-dir", cfg, "-vvv", "alias", "list"}, "take no command"},
 		{"copyright with alias", []string{"--config-dir", cfg, "--copyright", "alias", "list"}, "take no command"},
+		{"v with alias", []string{"--config-dir", cfg, "-v", "alias", "list"}, "take no command"},
+		{"version with unknown", []string{"--config-dir", cfg, "--version", "bogus"}, "take no command"},
+		{"v and vv with alias", []string{"--config-dir", cfg, "-v", "-vv", "alias", "list"}, "take no command"},
+		{"v and copyright with alias", []string{"--config-dir", cfg, "-v", "--copyright", "alias", "list"}, "take no command"},
+		{"v and vvv with unknown", []string{"--config-dir", cfg, "-v", "-vvv", "bogus"}, "take no command"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			app := registerApp("mc")
@@ -132,5 +139,21 @@ func TestVersionFlagsWithCommand(t *testing.T) {
 				t.Fatalf("mc %v: the alias command ran", tc.args)
 			}
 		})
+	}
+}
+
+// TestVersionFlagsNeedNoConfig: the version flags print without migrating
+// or creating mc's configuration (fork note 20), so they work with a
+// read-only home. Before, -vv, -vvv and --copyright created it.
+func TestVersionFlagsNeedNoConfig(t *testing.T) {
+	for _, args := range [][]string{{"-v"}, {"--version"}, {"-vv"}, {"-vvv"}, {"--copyright"}, {"-v", "--copyright"}} {
+		cfg := filepath.Join(t.TempDir(), "mc-config")
+		out := runMC(t, append([]string{"--config-dir", cfg}, args...)...)
+		if out.Len() == 0 {
+			t.Fatalf("mc %v printed nothing", args)
+		}
+		if _, err := os.Stat(cfg); !os.IsNotExist(err) {
+			t.Fatalf("mc %v: the config directory %s exists (%v), want it not created", args, cfg, err)
+		}
 	}
 }
