@@ -127,7 +127,7 @@ deploy:
 ```
 
 ## Build the Container Image
-[`Dockerfile.release`](Dockerfile.release) compiles `mc` from source (Go 1.27.4) onto Rocky Linux 9 UBI Micro:
+[`Dockerfile.release`](Dockerfile.release) compiles `mc` from source (Go 1.27.5) onto Rocky Linux 9 UBI Micro:
 
 ```sh
 docker build -f Dockerfile.release \
@@ -137,7 +137,7 @@ docker build -f Dockerfile.release \
 Without `RELEASE` the binary is a development build.
 
 ## Install from Source
-If you do not have a working Go environment, follow [How to install Go](https://go.dev/doc/install). The toolchain is set in `go.mod` (Go 1.27.4); a Go from 1.21 on fetches it automatically.
+If you do not have a working Go environment, follow [How to install Go](https://go.dev/doc/install). The toolchain is set in `go.mod` (Go 1.27.5); a Go from 1.21 on fetches it automatically.
 
 ```sh
 git clone https://github.com/aursu/mc
