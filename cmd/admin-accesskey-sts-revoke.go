@@ -65,7 +65,7 @@ EXAMPLES:
 	 {{.Prompt}} {{.HelpName}} myminio user1 --token-type app-1
 
   3. Revoke all STS accounts for the authenticated user
-	 {{.Prompt}} {{.HelpName}} myminio --self
+	 {{.Prompt}} {{.HelpName}} myminio --self --all
 
   4. Revoke STS accounts of a token type "app-1" for the authenticated user
 	 {{.Prompt}} {{.HelpName}} myminio --self --token-type app-1
