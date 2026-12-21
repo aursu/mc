@@ -210,10 +210,11 @@ func mainLegalHoldSet(cliCtx *cli.Context) error {
 	defer cancelLegalHold()
 
 	enabled, err := isBucketLockEnabled(ctx, targetURL)
-	if err != nil {
+	unknown := err != nil && err.ToGoError() == errObjectLockStatusUnknown
+	if err != nil && !unknown {
 		fatalIf(err, "Unable to set legalhold on `%s`", targetURL)
 	}
-	if !enabled {
+	if !enabled && !unknown {
 		fatalIf(errDummy().Trace(), "Bucket lock needs to be enabled in order to use this feature.")
 	}
 

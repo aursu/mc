@@ -93,10 +93,11 @@ func mainLegalHoldClear(cliCtx *cli.Context) error {
 	defer cancelCopy()
 
 	enabled, err := isBucketLockEnabled(ctx, targetURL)
-	if err != nil {
+	unknown := err != nil && err.ToGoError() == errObjectLockStatusUnknown
+	if err != nil && !unknown {
 		fatalIf(err, "Unable to clear legalhold of `%s`", targetURL)
 	}
-	if !enabled {
+	if !enabled && !unknown {
 		fatalIf(errDummy().Trace(), "Bucket locking needs to be enabled in order to use this feature.")
 	}
 
