@@ -172,7 +172,7 @@ func parseRetentionValidity(validityStr string) (uint64, minio.ValidityUnit, *pr
 
 func fatalIfBucketLockNotSupported(ctx context.Context, aliasedURL string) {
 	_, err := getBucketLockStatus(ctx, aliasedURL)
-	if err != nil {
+	if err != nil && err.ToGoError() != errObjectLockStatusUnknown {
 		fatalIf(errDummy().Trace(), "Remote bucket `%s` does not support locking", aliasedURL)
 	}
 }

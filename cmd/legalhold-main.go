@@ -84,6 +84,11 @@ func (l legalHoldCmdMessage) JSON() string {
 var (
 	errObjectLockConfigNotFound = errors.New("object locking is not configured")
 	errObjectLockNotSupported   = errors.New("object locking is not supported")
+	// The server refused to read the bucket's configuration (400): with
+	// Signature V2 it refuses the unsigned subresource ?object-lock. The
+	// object-level requests are signed, so the server decides on them
+	// (fork note 26).
+	errObjectLockStatusUnknown = errors.New("object locking status could not be read")
 )
 
 // Return true if this an S3 bucket with locking enabled
@@ -128,6 +133,8 @@ func getBucketLockStatus(ctx context.Context, aliasedURL string) (status string,
 			return "", probe.NewError(errObjectLockConfigNotFound)
 		case errResp.StatusCode == http.StatusNotImplemented:
 			return "", probe.NewError(errObjectLockNotSupported)
+		case errResp.StatusCode == http.StatusBadRequest:
+			return "", probe.NewError(errObjectLockStatusUnknown)
 		}
 		return "", err
 	}
