@@ -52,7 +52,7 @@ EXAMPLES:
 	 {{.Prompt}} {{.HelpName}} myminio user1 --token-type app-1
 
   4. Revoke all STS accounts for the authenticated user (must be LDAP service account)
-	 {{.Prompt}} {{.HelpName}} myminio --self
+	 {{.Prompt}} {{.HelpName}} myminio --self --all
 
   5. Revoke STS accounts of a token type 'app-1' for the authenticated user (must be LDAP service account)
 	 {{.Prompt}} {{.HelpName}} myminio --self --token-type app-1
@@ -74,7 +74,10 @@ func mainIdpLdapAccesskeySTSRevoke(ctx *cli.Context) error {
 	client, err := newAdminClient(aliasedURL)
 	fatalIf(err, "Unable to initialize admin connection.")
 
-	e := client.RevokeTokens(globalContext, madmin.RevokeTokensReq{
+	// The LDAP provider: the server resolves USER to the user's DN, as
+	// stored with the sessions. Sent as a built-in user, the name was taken
+	// as is and nothing was revoked, with success reported (fork note 25).
+	e := client.RevokeTokensLDAP(globalContext, madmin.RevokeTokensReq{
 		User:            user,
 		TokenRevokeType: tokenRevokeType,
 		FullRevoke:      fullRevoke,

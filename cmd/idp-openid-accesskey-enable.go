@@ -38,7 +38,7 @@ FLAGS:
   {{range .VisibleFlags}}{{.}}
   {{end}}
 EXAMPLES:
-  1. Enable LDAP access key
+  1. Enable OpenID access key
 	 {{.Prompt}} {{.HelpName}} myminio myaccesskey
 `,
 }
