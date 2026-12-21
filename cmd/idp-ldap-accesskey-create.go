@@ -141,6 +141,23 @@ func commonAccesskeyCreate(ctx *cli.Context, ldap bool) error {
 	return nil
 }
 
+// expiryDuration reads --expiry-duration with mc's ParseDuration, which also
+// takes days ("7d") and weeks. The flag is a string flag; ctx.Duration
+// returned 0, "no expiry", for any value time.ParseDuration refuses, so
+// "7d" made a key that never expires (fork note 24). An empty flag is 0; a
+// value that does not parse, or is not positive, is an error.
+func expiryDuration(ctx *cli.Context) time.Duration {
+	val := ctx.String("expiry-duration")
+	if val == "" {
+		return 0
+	}
+	dur, e := ParseDuration(val)
+	if e != nil || dur <= 0 {
+		fatalIf(probe.NewError(fmt.Errorf("invalid --expiry-duration %q: expected a positive duration such as 24h or 7d", val)), "invalid flags")
+	}
+	return time.Duration(dur)
+}
+
 func accessKeyCreateOpts(ctx *cli.Context, targetUser string) madmin.AddServiceAccountReq {
 	name := ctx.String("name")
 	expVal := ctx.String("expiry")
@@ -148,7 +165,7 @@ func accessKeyCreateOpts(ctx *cli.Context, targetUser string) madmin.AddServiceA
 	accessKey := ctx.String("access-key")
 	secretKey := ctx.String("secret-key")
 	description := ctx.String("description")
-	expDurVal := ctx.Duration("expiry-duration")
+	expDurVal := expiryDuration(ctx)
 
 	// generate access key and secret key
 	if len(accessKey) <= 0 || len(secretKey) <= 0 {

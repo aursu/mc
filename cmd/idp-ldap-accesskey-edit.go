@@ -117,7 +117,7 @@ func accessKeyEditOpts(ctx *cli.Context) madmin.UpdateServiceAccountReq {
 	policyPath := ctx.String("policy")
 	secretKey := ctx.String("secret-key")
 	description := ctx.String("description")
-	expDurVal := ctx.Duration("expiry-duration")
+	expDurVal := expiryDuration(ctx)
 
 	if name == "" && expVal == "" && expDurVal == 0 && policyPath == "" && secretKey == "" && description == "" {
 		fatalIf(probe.NewError(errors.New("At least one property must be edited")), "invalid flags")
